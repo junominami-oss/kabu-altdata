@@ -1,0 +1,67 @@
+# STATE: 現在の状態と次の作業
+
+最終更新: 2026-12-04(JST 13時ごろ)。実体経済データ(ドライバー)側は `docs/STATE-drivers.md`。ここは開示イベント・株価・検証の分。
+
+## できたこと
+
+| 項目 | スクリプト | 出力 | 実測 |
+|---|---|---|---|
+| TDnet 開示一覧 | `src/collect/tdnet.py` | `data/tdnet/daily/YYYY/YYYYMMDD.jsonl.gz` | 2012-01-04〜2026-12-04、5,452日分、1,081,917件。完了 |
+| タイトルによる分類 | `src/research/classify_events.py` | `data/events.parquet` | 修正 60,632 / 決算短信(通期)60,668 /(四半期)170,379 / 配当予想修正 12,539 / 月次 23,228 / 自己株取得の決定 16,893 ほか(event_type の件数。ETF・REIT等は fund として別) |
+| 上場銘柄一覧 | `src/collect/universe.py` | `data/universe/listed.parquet` | 2026-11-30 現在 4,450銘柄(現時点の区分のみ) |
+| 日足株価 | `src/collect/prices.py` | `data/prices/daily/<code>.parquet`、`corp_actions/`、`status.csv` | プライム・スタンダード・グロース 3,701銘柄 + TOPIX連動ETF 5本、2012-01-04〜2026-12-03。全銘柄 ok。上場廃止銘柄は取れない |
+| 修正開示の PDF / XBRL 本体 | `src/collect/tdnet_docs.py --kind revision` | `data/tdnet/docs/YYYYMMDD/`、`status.csv` | 2026-10-26〜12-04 公表分の 1,525 ファイル(それより前は 404=保存期限切れ) |
+| 修正の方向・大きさの抽出 | `src/research/parse_revisions.py` | `data/revisions.parquet`(1開示1行)、`revisions_raw.parquet` | 対象期間の修正 975件中 856件(88%)で前回→今回を抽出(XBRL 325、PDF 531)。XBRLとPDFの両方がある 264件で方向一致 254件(96.2%)、数値まで一致 83% |
+| 基準検証 | `src/research/baseline_revision_drift.py` | `reports/baseline-revision-drift.md`、`data/research/baseline_events.parquet` | イベント 240,278件。要約はレポート冒頭(`reports/baseline-revision-drift.findings.md` が手書き部分) |
+
+### 修正方向データがどこまで取れたか
+- **数値(前回予想→今回予想)**: 2026-10-26 以降の約40日分だけ。release.tdnet.info が古いファイルを消すため、過去には遡れない。今後は定期取得で貯まる。
+- **2012年〜の長期**: タイトルに「上方」「下方」等と書かれた修正だけ(上方 1,014件、下方 384件 = 修正開示 60,632件の 2.3%)。大きさは分からない。上方に偏っており修正全体の代表ではない。
+- 代わりの符号として「開示への初日の株価反応」を使った検証は全期間でできている(レポート7・8節)。
+- PDF 抽出が失敗する主な型: 画像だけのPDF、レンジ予想(XBRLなら中点で取れる)、列構成が標準(売上・営業・経常・純利益・EPS)と違う表。PDFのマイナス記号の取りこぼしで符号を誤った例が1件ある(XBRLと照合して判明)。
+
+## 動いているバックグラウンド処理(2026-12-04 12:51 JST 時点)
+
+| 処理 | PID | ログ | 状態 | 再開コマンド |
+|---|---|---|---|---|
+| 決算短信 XBRL の取得(保存期限内の約40日分、3,102ファイル) | 3193 | `logs/tdnet_docs_tanshin.log` | 1,000/3,102 まで進行。残り約50分の見込み | `nohup python3 -m src.collect.tdnet_docs --kind tanshin --days 45 >> logs/tdnet_docs_tanshin.log 2>&1 &` |
+
+- 完了済み(もう動いていない): `tdnet.py`(一覧の全期間)、`prices.py`(全銘柄)、`tdnet_docs.py --kind revision`。
+- どの収集も取得済みを飛ばすので、同じコマンドをもう一度流せば続きから再開する。403/429 が出たら自分で止まる(再試行しない)。
+- 決算短信XBRLはまだ何にも使っていない(将来、会社予想の時系列と発行済株式数を作るための蓄積)。
+
+## 定期起動でやること(順番どおり)
+
+```bash
+pip install pyarrow openpyxl pdfplumber lxml             # コンテナを作り直したとき
+python3 -m src.collect.tdnet                              # 開示一覧の差分(直近3日は毎回取り直す)。1分以内
+python3 -m src.research.classify_events                   # data/events.parquet を作り直す。約1分
+python3 -m src.collect.tdnet_docs --kind revision --days 45   # 修正・配当修正の PDF/XBRL。消える前に取る(最低でも週1回)
+python3 -m src.collect.tdnet_docs --kind tanshin --days 45    # 決算短信 XBRL。同上
+python3 -m src.research.parse_revisions                   # data/revisions.parquet。約1分
+python3 -m src.collect.universe && python3 -m src.collect.prices --refresh   # 株価の全取り直し。約70分(週1回でよい)
+python3 -m src.research.baseline_revision_drift           # レポート再生成。約1分
+```
+
+- `prices.py` は差分更新に対応していない(`--refresh` で全銘柄・全期間を取り直す。調整後株価は分割・配当のたびに過去が変わるので、全取り直しが安全)。
+- `data/` は git 管理外。`data/tdnet/docs/` は**取り直せない**ので、別の保存先への退避を決める必要がある(未対応)。
+
+## 未解決
+
+1. **過去の修正の数値が無い**。本来の目的(ずれ→上方修正→株価)の検証には、過去の「修正の方向と大きさ」が要る。候補: J-Quants の鍵、または `www2.jpx.co.jp`(許可リスト外で 403、中身未確認)。
+2. **生存バイアス**。上場廃止銘柄の株価が無い。2012年のイベントの 29.8%、2026年でも 8.9% が落ちている。
+3. **時価総額別が出せていない**(発行済株式数の時系列が無い)。売買代金で代用中。
+4. **Yahoo 株価の品質**。1306 で調整ミスを確認。個別株は前日比 +100%超/−50%未満の53日だけ除外しており、小さい調整ミスは未検査。TOPIX 指数そのものとの照合もしていない。
+5. **開示翌日の寄り→引けが平均マイナス**(−0.2%前後、無作為日は −0.01%)の原因が未確認。寄りの板の偏りなのか、始値データの癖なのか。
+6. コストは仮定値。ストップ高で買えないケースを区別していない。
+7. タイトル分類の精度は目視の抜き取りだけで、数えていない。「子会社の業績予想修正」のような開示も修正に入っている。
+8. `www.release.tdnet.info` の保存期間は「約40日」と実測しただけで、正式な仕様は未確認。
+
+## 次にやるべきこと(優先度順)
+
+1. 修正・決算短信の PDF/XBRL を毎週取り続ける(消えるので最優先。上の定期起動コマンド)。
+2. 過去の修正数値の入手先を決める(J-Quants の鍵、または www2.jpx.co.jp の接続許可)。利用者の判断が要る。
+3. 「修正の前に買う」検証の目的変数を作る: 当面はタイトル上方修正(899件)、増配(4,047件)、初日反応 +5%以上(修正 9,427件・決算 24,015件)を「良い知らせ」の代理にする。
+4. 決算短信 XBRL から会社予想・進捗率・発行済株式数を抜くパーサを書く(貯めた分から)。
+5. 増配(レポート9節)と初日反応(7・8節)を、条件を事前に固定して再検証する(今回は後から選んだ切り口)。入り方を「翌日引け」「翌々日寄り」に変えた場合も見る。
+6. 株価の調整ミスの検査(分割イベントと価格の段差の突き合わせ)。

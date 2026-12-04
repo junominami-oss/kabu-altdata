@@ -174,6 +174,34 @@ def build_events(cal, AO, AC, TV20, BAD):
     return ev, surv, surv_codes, n_all
 
 
+def placebo(cal, AO, AC, TV20, BAD, bounds, n_sample=600_000, seed=0):
+    """無作為に選んだ(銘柄, 営業日)で同じ計算をする。イベントと無関係に、
+    「その銘柄をその日の寄りで買って持つ」と対ベンチマークでどうなるか(小型株とTOPIXの差、寄り→引けの癖)を測る。"""
+    rng = np.random.default_rng(seed)
+    codes = [c for c in AO.columns if c != "BENCH" and c not in BENCH_ETFS]
+    cols = AO.columns.get_indexer(codes)
+    n = len(cal)
+    e = rng.integers(21, n, n_sample)
+    col = rng.choice(cols, n_sample)
+    AOv, ACv, TVv = AO.values, AC.values, TV20.values
+    bcol = AO.columns.get_loc("BENCH")
+    CB = np.vstack([np.zeros((1, BAD.shape[1])), BAD.values.cumsum(axis=0)])
+    ent, bent, tv = AOv[e, col], AOv[e, bcol], TVv[e - 1, col]
+    keep = ~np.isnan(ent) & ~np.isnan(tv)
+    e, col, ent, bent, tv = e[keep], col[keep], ent[keep], bent[keep], tv[keep]
+    out = pd.DataFrame({"entry_date": cal[e], "year": cal[e].year,
+                        "size": pd.cut(tv, SIZE_BINS, labels=SIZE_LABELS, right=False).astype(object)})
+    out["cost_rt"] = out["size"].map(COST_ONEWAY).astype(float) * 2
+    for h in HORIZONS:
+        x = e + h
+        xi = np.minimum(x, n - 1)
+        valid = (x < n) & ~((CB[xi + 1, col] - CB[e, col]) > 0)
+        v = np.where(valid, (ACv[xi, col] / ent - 1) - (ACv[xi, bcol] / bent - 1), np.nan)
+        lo, hi = bounds[h]
+        out[f"ex{h}"] = np.clip(v, lo, hi)
+    return out
+
+
 # ---------------------------------------------------------------- 集計
 def wins(s: pd.Series, lo=0.005, hi=0.995) -> pd.Series:
     if len(s) < 50:
@@ -183,11 +211,11 @@ def wins(s: pd.Series, lo=0.005, hi=0.995) -> pd.Series:
 
 
 def stat(df: pd.DataFrame, col: str, cost: bool = True, side: int = 1) -> dict:
-    """side=+1 買い / -1 売り側として見た場合。平均は上下0.5%を丸めた(winsorize)値。"""
+    """side=+1 買い / -1 売り側として見た場合。値は main で打ち切り済み。"""
     d = df[[col, "entry_date", "cost_rt"]].dropna(subset=[col])
     if d.empty:
         return dict(n=0)
-    x = wins(d[col]) * side
+    x = d[col] * side
     # 日付クラスタ頑健な標準誤差: 同じエントリー日のイベントは1つの塊として扱う
     dev = (x - x.mean()).groupby(d["entry_date"]).sum()
     se = np.sqrt((dev ** 2).sum()) / len(x)
@@ -240,6 +268,15 @@ def by_label(by):
             "size_class": "TOPIX規模区分(現在)", "rev_bin": "修正率", "with_tanshin": "同日に決算短信"}.get(by, by)
 
 
+def hyp_row(name, df, prefix="ex"):
+    adj = "adj" if prefix == "ex" else "padj"
+    r = dict(name=name, n=len(df))
+    for h in (5, 20, 60):
+        s1, s2 = stat(df, f"{prefix}{h}"), stat(df, f"{adj}{h}")
+        r[h] = (s1.get("mean", np.nan), s2.get("mean", np.nan), s2.get("t", np.nan))
+    return r
+
+
 def dedup(df):
     return df.sort_values("pubdate").drop_duplicates(["code", "entry_date"])
 
@@ -253,6 +290,24 @@ def main() -> int:
     ev = ev.merge(uni, on="code", how="left")
     n_noopen = int((~ev["entry_open_ok"]).sum())
     base = ev[ev["entry_open_ok"]].copy()
+    # 外れ値の丸め: 全イベントの分布で保有期間ごとに上下0.5%点を求め、その値で打ち切る(小さい区分でも同じ基準)
+    clip_note, bounds = [], {}
+    for h in HORIZONS:
+        for pre_ in ("ex", "pex"):
+            c = f"{pre_}{h}"
+            lo, hi = base[c].quantile([0.005, 0.995])
+            base[c] = base[c].clip(lo, hi)
+            if pre_ == "ex":
+                bounds[h] = (lo, hi)
+                clip_note.append(f"{h_label(h)} {lo * 100:+.1f}%〜{hi * 100:+.1f}%")
+
+    plc = placebo(cal, AO, AC, TV20, BAD, bounds)
+    pm = plc.groupby(["year", "size"])[[f"ex{h}" for h in HORIZONS]].mean()
+    pm.columns = [f"plc{h}" for h in HORIZONS]
+    base = base.merge(pm.reset_index(), on=["year", "size"], how="left")
+    for h in HORIZONS:
+        base[f"adj{h}"] = base[f"ex{h}"] - base[f"plc{h}"]      # 同じ年・同じ売買代金区分の無作為日の平均を引いた値
+        base[f"padj{h}"] = base[f"pex{h}"] - base[f"plc{h}"]
 
     L: list[str] = []
     A = L.append
@@ -267,9 +322,10 @@ def main() -> int:
     A(f"- 個別株のデータ異常(終値が前日比 +100%超 / -50%未満): {binfo['n_bad_days']} 日・{binfo['n_bad_codes']} 銘柄。その日をまたぐリターンは欠損扱い。"
       "これより小さい調整ミスが残っている可能性はある。")
     A("- 超過リターン = 個別銘柄(寄り→h営業日後終値、配当・分割調整後) − ベンチマークの同区間。"
-      "平均は上下0.5%を丸めた値(winsorize)。t値はエントリー日でクラスタした標準誤差で計算(同じ日のイベントは独立とみなさない)。")
+      "平均は外れ値を丸めた値(全イベントの上下0.5%点で打ち切り)。t値はエントリー日でクラスタした標準誤差で計算(同じ日のイベントは独立とみなさない)。")
     A("- コスト控除後 = 平均超過 − 往復コスト(片道: 売買代金10億円以上0.05% / 1〜10億円0.10% / 0.3〜1億円0.30% / 0.3億円未満0.50%。仮定値であり実測ではない)。")
-    A("- **時価総額別は出せていない**(発行済株式数の時系列を無料で取れていない)。代わりに開示前20営業日の売買代金中央値で分けた。\n")
+    A("- **時価総額別は出せていない**(発行済株式数の時系列を無料で取れていない)。代わりに開示前20営業日の売買代金中央値で分けた。")
+    A("- 打ち切りの範囲: " + "、".join(clip_note) + "\n")
     if FINDINGS.exists():
         A(FINDINGS.read_text(encoding="utf-8").rstrip() + "\n")
 
@@ -289,6 +345,14 @@ def main() -> int:
     A("- 欠落しているのは上場廃止(TOB・MBO・合併・破綻)銘柄。TOBで消えた銘柄は上振れ側、破綻は下振れ側で、"
       "結果への影響の向きは一概に言えない。古い年ほど欠落が大きいので、古い年の数字ほど信用度は下がる。\n")
 
+    A("## 0b. 比較の物差し: 無作為に選んだ銘柄・日(イベントと無関係)\n")
+    A(f"無作為の(銘柄, 営業日){len(plc):,} 組について、その日の寄りで買った場合の同じ超過リターン。"
+      "ここがゼロでない分は、開示とは関係のない「小型株と TOPIX の差」や「寄り→引けの癖」。"
+      "以下の各節の数字は、この表と比べて読む必要がある。\n")
+    A(table_h(plc)); A("")
+    A("売買代金別:\n"); A(table_by(plc, "size", order=SIZE_LABELS)); A("")
+    A("年別:\n"); A(table_by(plc, "year")); A("")
+
     hyp = []  # (名前, 件数, 20日平均, t)
 
     def section(title, df, note="", side=1, prefix="ex", by_year=True, by_size=True):
@@ -298,7 +362,7 @@ def main() -> int:
             A(note + "\n")
         A(f"対象 {len(df):,} 件({df['entry_date'].min():%Y-%m-%d}〜{df['entry_date'].max():%Y-%m-%d})" if len(df) else "対象 0 件")
         if len(df) == 0:
-            A(""); hyp.append((title, 0, np.nan, np.nan)); return
+            A(""); return
         A("")
         A(table_h(df, prefix=prefix, side=side))
         A("")
@@ -310,8 +374,7 @@ def main() -> int:
             A("年別:\n")
             A(table_by(df, "year", prefix=prefix, side=side))
             A("")
-        s = stat(df, f"{prefix}20", side=side)
-        hyp.append((title, len(df), s.get("mean", np.nan), s.get("t", np.nan)))
+        hyp.append(hyp_row(title, df, prefix))
 
     rev = base[base["is_revision"]]
     section("1. 業績予想修正: タイトルに「上方修正」等を含むもの(買い)", rev[rev["title_dir"] == "up"],
@@ -343,13 +406,13 @@ def main() -> int:
         section("4a. 業績予想修正: 数値で上方(XBRL/PDF、買い)", rx[rx["rev_dir"] == "up"], note, by_year=False)
         section("4b. 業績予想修正: 数値で下方(XBRL/PDF、超過リターンそのまま)", rx[rx["rev_dir"] == "down"], by_year=False)
         rx = dedup(rx).copy()
-        rx["rev_bin"] = pd.cut(rx["rev_pct"], [-np.inf, -0.3, -0.1, 0, 0.1, 0.3, np.inf],
-                               labels=["-30%以下", "-30〜-10%", "-10〜0%", "0〜+10%", "+10〜+30%", "+30%超"]).astype(object)
-        A("修正率(営業利益優先、(今回−前回)/|前回|)の大きさ別:\n")
-        A(table_by(rx, "rev_bin", hs=(0, 1, 5, 20), order=["-30%以下", "-30〜-10%", "-10〜0%", "0〜+10%", "+10〜+30%", "+30%超"])); A("")
+        rx["rev_bin"] = pd.cut(rx["rev_pct"], [-np.inf, -0.3, -0.1, -1e-9, 1e-9, 0.1, 0.3, np.inf],
+                               labels=["-30%以下", "-30〜-10%", "-10〜0%", "据え置き(0%)", "0〜+10%", "+10〜+30%", "+30%超"]).astype(object)
+        A("修正率(営業利益優先、(今回−前回)/|前回|)の大きさ別。前回予想が赤字や0に近いと率は大きく振れる。「据え置き」は営業利益(無ければ経常利益)が変わらず純利益などだけ変わった修正:\n")
+        A(table_by(rx, "rev_bin", hs=(0, 1, 5, 20), order=["-30%以下", "-30〜-10%", "-10〜0%", "据え置き(0%)", "0〜+10%", "+10〜+30%", "+30%超"])); A("")
         A("寄りギャップ(前日終値→エントリー寄り、対ベンチマーク)の平均。修正の情報がどれだけ寄りで織り込まれるか:\n")
         A("| 修正率 | 件数 | 寄りギャップ平均 | 中央値 |"); A("|---|---:|---:|---:|")
-        for k in ["-30%以下", "-30〜-10%", "-10〜0%", "0〜+10%", "+10〜+30%", "+30%超"]:
+        for k in ["-30%以下", "-30〜-10%", "-10〜0%", "据え置き(0%)", "0〜+10%", "+10〜+30%", "+30%超"]:
             g = rx[(rx["rev_bin"] == k) & (rx["session"] != "pre")]["gap_ex"].dropna()
             if len(g):
                 A(f"| {k} | {len(g):,} | {fmt_pct(g.mean())} | {fmt_pct(g.median())} |")
@@ -376,7 +439,7 @@ def main() -> int:
         for lab in ("+5%以上", "-5%以下"):
             g = d[d["react_bin"] == lab]
             A(f"反応 {lab} の売買代金別({len(g):,} 件):\n"); A(table_by(g, "size", order=SIZE_LABELS, prefix="pex")); A("")
-            s = stat(g, "pex20"); hyp.append((f"{name[:2]} 反応{lab}", len(g), s.get("mean", np.nan), s.get("t", np.nan)))
+            hyp.append(hyp_row(f"{name.split(":")[0]}: 初日の反応{lab} → 翌営業日寄りで買い", g, "pex"))
         g = d[d["react_bin"] == "+5%以上"]
         A("反応 +5%以上 の年別:\n"); A(table_by(g, "year", prefix="pex")); A("")
 
@@ -384,11 +447,14 @@ def main() -> int:
     section("9. 配当予想の修正: タイトルに「増配」「復配」(買い)", dv[dv["div_dir"] == "up"], by_year=True)
     section("10. 配当予想の修正: タイトルに「減配」「無配」(超過リターンそのまま)", dv[dv["div_dir"] == "down"], by_year=False)
 
-    A("## 試した切り口の一覧(20営業日後の平均超過、コスト控除前)\n")
-    A("| 切り口 | 件数 | 20日平均超過 | t値 |"); A("|---|---:|---:|---:|")
-    for name, n, m, t in hyp:
-        A(f"| {name} | {n:,} | {fmt_pct(m)} | {'' if np.isnan(t) else f'{t:.2f}'} |")
-    A(f"\n切り口の数: {len(hyp)}(保有期間5種 × 規模4区分 × 年別を見ているので、実質の比較回数はこれよりずっと多い。"
+    A("## 試した切り口の一覧\n")
+    A("「調整後」= 同じ年・同じ売買代金区分の無作為日(0b)の平均を引いた値。t値は調整後の値について(日付クラスタ)。コスト控除前。\n")
+    A("| 切り口 | 件数 | 5日 平均超過 | 5日 調整後 | t | 20日 平均超過 | 20日 調整後 | t | 60日 平均超過 | 60日 調整後 | t |")
+    A("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for r in hyp:
+        cells = "".join(f" {fmt_pct(r[h][0])} | {fmt_pct(r[h][1])} | {'' if np.isnan(r[h][2]) else f'{r[h][2]:.2f}'} |" for h in (5, 20, 60))
+        A(f"| {r['name']} | {r['n']:,} |{cells}")
+    A(f"\n切り口の数: {len(hyp)}(保有期間5種 × 規模4区分 × 年別も見ているので、実質の比較回数はこれよりずっと多い。"
       "t値2前後のものは偶然でも出る水準)。\n")
     REPORT.parent.mkdir(exist_ok=True)
     REPORT.write_text("\n".join(L), encoding="utf-8")
