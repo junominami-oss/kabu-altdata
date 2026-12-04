@@ -194,13 +194,13 @@ def build():
 
 
 def main():
+    global INTERVAL, REVERSE
     ap = argparse.ArgumentParser()
     ap.add_argument("--what", default="fins,master,bars")
     ap.add_argument("--build", action="store_true")
     ap.add_argument("--interval", type=float, default=INTERVAL, help="リクエスト間隔(秒)。並行する全プロセスの合計で毎分60回未満にする")
     ap.add_argument("--reverse", action="store_true", help="新しい日付から取る(2本目を並行させるとき用)")
     a = ap.parse_args()
-    global INTERVAL, REVERSE
     INTERVAL, REVERSE = a.interval, a.reverse
     if a.build:
         build()
