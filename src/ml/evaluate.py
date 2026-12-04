@@ -64,6 +64,7 @@ class Env:
         self.band = np.digitize(np.nan_to_num(self.tv20), COST_BINS)            # 0: <1億, 1: 1〜10億, 2: 10億以上
         self.cost = COST_VALS[self.band].astype(np.float32)
         self.we = week_ends(self.cal); self.me = month_ends(self.cal)
+        self.hist750 = np.cumsum(np.isfinite(AC), axis=0) >= 750
         px.drop("AC", "AO", "AH", "AL", "TV", "VOL")
         self.Y = {}
 
@@ -423,6 +424,12 @@ def main():
         prow(f"資金 {cap / 1e4:,.0f}万円・{K}銘柄", sim(main_m, "全銘柄", MODE, K=K, elig=elig))
         res[f"elig|{cap:.0f}"] = float(np.where(env.valid, elig, False)[env.start:env.end].sum(axis=1).mean())
     W("\n買える銘柄数の平均: " + "、".join(f"{c / 1e4:,.0f}万円 {res[f'elig|{c:.0f}']:.0f}" for c in [1e6, 1e7, 1e8]) + "。\n")
+    W("### 上場からの年数の感度(評価対象を「株価が750営業日以上ある銘柄」に絞る。学習は同じモデル)\n"); W(hdr); W("|---|" + "---|" * len(periods))
+    ddw = we[we + 1 < env.end]
+    for u in ["10億円以上", "全銘柄"]:
+        prow(f"750日以上・{main_m}・{u}", simulate(env, models[main_m], env.universe(u) & env.hist750, ddw, mode=MODE))
+    s750 = ic_series(env, models["LightGBM 20日"], "yn20", we, Uall & env.hist750)
+    W("\nIC(yn、20日、750日以上の銘柄のみ): " + "、".join(f"{p} {num(s750.reindex(psel(we, p)).mean(), 4)} ({num(nw_t(s750.reindex(psel(we, p)).values, 4), 1)})" for p in periods) + "\n")
     (ROOT / "reports" / f"ml-v2.tables.{a.stage}{a.tag}.md").write_text("\n".join(out))
     (ML / f"results_{a.stage}{a.tag}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=float))
     print("written", a.stage)
