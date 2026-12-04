@@ -49,3 +49,13 @@
 - すべての検証で「年別の効き目の推移」を出し、近年に薄れているか(=追いつかれたか)を必ず見る。薄れたシグナルは主力から外す。
 - 既に無料サイト等で広く配られている指標(例: Game-i のゲーム売上予測、単純なモメンタム)は「混雑」と扱い、それ単独を根拠にしない。その指標が構造的に外す部分に注目する。
 - 候補と検証状況は docs/frontier.md に一覧で管理する(着想、データ源、混雑度の見立て、検証結果、年別の減衰)。
+
+## 毎日の実行(定期起動で必ず行う。自前測定は欠測を後から埋められない)
+日本時間13〜16時台に1日1回、この順で実行し、snapshots/ と reports/ を commit して push する。
+1. `python -m src.games.update`(ゲーム売上順位 App Store / Google Play)
+2. `python -m src.frontier.appmeter`(アプリ評価件数メーター)
+3. `python3 -m src.collect.tdnet && python3 -m src.research.classify_events`
+4. `python3 -m src.collect.tdnet_docs --kind revision --days 45 && python3 -m src.collect.tdnet_docs --kind tanshin --days 45`(約40日で消える)
+5. `python -m src.frontier.textmeter`(決算短信の本文メーター。4の後)
+6. `python3 -m src.research.parse_revisions`、`python -m src.collect.drivers.update_all`、J-Quants の差分取得
+docs/frontier.md の測定器が増えたら、ここに追記する。

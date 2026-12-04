@@ -52,26 +52,25 @@ def forecast_obs(f: pd.DataFrame) -> pd.DataFrame:
     for c in ITEMS:
         o[c] = val[c].values
     o = o[o[ITEMS].notna().any(axis=1) & o["fy_end"].astype(str).str.len().eq(10)]
-    o = o.sort_values(["Code", "fy_end", "ts", "is_stmt", "DiscNo"])       # 同時刻なら短信を後(短信の値を採る)
+    o = o.sort_values(["Code", "fy_end", "consolidated", "ts", "is_stmt", "DiscNo"])       # 同時刻なら短信を後(短信の値を採る)
     agg = {c: "last" for c in ITEMS}
-    agg.update({"DiscDate": "last", "DiscTime": "last", "DiscNo": "last", "consolidated": "last",
+    agg.update({"DiscDate": "last", "DiscTime": "last", "DiscNo": "last",
                 "is_stmt": "max", "is_rev": "max", "src_per": "last", "DocType": "last"})
-    o = o.groupby(["Code", "fy_end", "ts"], as_index=False).agg(agg)
-    return o.sort_values(["Code", "fy_end", "ts"]).reset_index(drop=True)
+    # 連結の予想と非連結の予想は別の系列として扱う(混ぜて差分を取ると、基準が変わっただけで修正に見える)
+    o = o.groupby(["Code", "fy_end", "consolidated", "ts"], as_index=False).agg(agg)
+    return o.sort_values(["Code", "fy_end", "consolidated", "ts"]).reset_index(drop=True)
 
 
 def revisions(o: pd.DataFrame) -> pd.DataFrame:
     o = o.copy()
-    grp = o.groupby(["Code", "fy_end"])
+    grp = o.groupby(["Code", "fy_end", "consolidated"])
     for c in ITEMS:
         prev = grp[c].transform(lambda s: s.ffill().shift(1))            # 直前の(欠損でない)観測値
         o[f"{c}_prev"] = prev
         o[f"{c}_pct"] = (o[c] - prev) / prev.abs().where(prev.abs() > 0)
         o[f"{c}_chg"] = o[c].notna() & prev.notna() & (o[c] != prev)
     o["n_obs_before"] = grp.cumcount()
-    o["con_prev"] = grp["consolidated"].shift(1)
     r = o[o[[f"{c}_chg" for c in ITEMS]].any(axis=1)].copy()
-    r["con_switch"] = r["con_prev"].notna() & (r["con_prev"] != r["consolidated"])
     # 方向の決め手: 営業利益 → 経常利益 → 純利益(前回・今回とも値があるもの)
     key = np.full(len(r), None, dtype=object)
     for c in ["np", "odp", "op"]:
@@ -86,7 +85,7 @@ def revisions(o: pd.DataFrame) -> pd.DataFrame:
     r.loc[r["key_item"].isna(), "direction"] = "na"
     r["op_dir"] = np.where(r["op_chg"], np.where(r["op"] > r["op_prev"], "up", "down"), "none")
     r["via"] = np.where(r["is_stmt"] & r["is_rev"], "同時(短信+修正開示)", np.where(r["is_rev"], "修正開示のみ", "短信内のみ"))
-    return r.drop(columns=["con_prev"]).reset_index(drop=True)
+    return r.reset_index(drop=True)
 
 
 def match_tdnet(f: pd.DataFrame, r: pd.DataFrame) -> dict:
@@ -186,11 +185,10 @@ def main():
         "rev_item_changed": {c: int(r[f"{c}_chg"].sum()) for c in ITEMS},
         "rev_via_dir": {f"{a}|{b}": int(n) for (a, b), n in r.groupby(["via", "direction"]).size().items()},
         "rev_key": r["key_item"].fillna("na").value_counts().to_dict(),
-        "rev_con_switch": int(r["con_switch"].sum()),
         "rev_pct_q": {k: (None if pd.isna(v) else float(v)) for k, v in r.groupby("direction")["rev_pct"].median().items()},
         "rev_doc_n": int((f["is_rev"] & ~f["is_reit"]).sum()),
         "rev_doc_with_fy_forecast": int((f["is_rev"] & ~f["is_reit"] & (f[["FSales", "FOP", "FOdP", "FNP", "FNCSales", "FNCOP", "FNCOdP", "FNCNP"]].notna().any(axis=1))).sum()),
-        "rev_doc_first_obs": int((o["is_rev"] & ~o["is_stmt"] & o.groupby(["Code", "fy_end"]).cumcount().eq(0)).sum()),
+        "rev_doc_first_obs": int((o["is_rev"] & ~o["is_stmt"] & o.groupby(["Code", "fy_end", "consolidated"]).cumcount().eq(0)).sum()),
         # 短信の中身: 実績・予想がどれだけ埋まっているか
         "stmt_fill": {},
     }

@@ -145,11 +145,10 @@ def main():
     # ---- 目的変数(H1)と売りの条件(H2)
     stmt_by = {c: g[["ts", "CurPerType", "CurFYEn", "OP", "NCOP"]].values for c, g in stmt.groupby("Code")}
     rev_op = rev[rev["op_chg"]].sort_values("ts")
-    rev_by = {k: g[["ts", "op", "op_prev"]].values for k, g in rev_op.groupby(["Code", "fy_end"])}
+    rev_by = {k: g[["ts", "op", "op_prev"]].values for k, g in rev_op.groupby(["Code", "fy_end", "consolidated"])}
     obs_op = obs[obs["op"].notna()].sort_values("ts")
-    obs_by = {k: g[["ts", "op"]].values for k, g in obs_op.groupby(["Code", "fy_end"])}
-    simul = set(zip(rev_op["Code"], rev_op["fy_end"], rev_op["ts"]))
-    simul_dir = {(a, b, c): d for a, b, c, d in zip(rev_op["Code"], rev_op["fy_end"], rev_op["ts"], rev_op["op_dir"])}
+    obs_by = {k: g[["ts", "op"]].values for k, g in obs_op.groupby(["Code", "fy_end", "consolidated"])}
+    simul_dir = {(a, b, e, c): d for a, b, e, c, d in zip(rev_op["Code"], rev_op["fy_end"], rev_op["consolidated"], rev_op["ts"], rev_op["op_dir"])}
 
     res = []
     for row in q.itertuples(index=False):
@@ -158,7 +157,7 @@ def main():
         for s in stmt_by[row.Code]:
             if s[0] > ts and not (s[1] == row.CurPerType and s[2] == row.CurFYEn):
                 nxt = s; break
-        key = (row.Code, row.CurFYEn)
+        key = (row.Code, row.CurFYEn, bool(row.consolidated))
         rv = [x for x in rev_by.get(key, []) if x[0] > ts and (nxt is None or x[0] <= nxt[0])]
         up = [x for x in rv if x[1] > x[2]]
         dn = [x for x in rv if x[1] < x[2]]
@@ -178,7 +177,7 @@ def main():
                         next_per=None if nxt is None else nxt[1],
                         UP=bool(up), DOWN=bool(dn), n_rev=len(rv), rr=(last_f - row.fop) / row.fop, land=land,
                         up_ts=up[0][0] if up else None, exit_ts=exit_ts, exit_reason="上方修正" if up else ("次の決算" if nxt is not None else "次の決算なし"),
-                        simul=simul_dir.get((row.Code, row.CurFYEn, ts), "none")))
+                        simul=simul_dir.get((row.Code, row.CurFYEn, bool(row.consolidated), ts), "none")))
     q = pd.concat([q, pd.DataFrame(res)], axis=1)
 
     # ---- 株価
