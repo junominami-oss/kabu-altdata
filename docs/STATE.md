@@ -1,6 +1,6 @@
 # STATE: 現在の状態と次の作業
 
-最終更新: 2026-12-04(JST 16時20分ごろ)。実体経済データ(ドライバー)側は `docs/STATE-drivers.md`。ここは開示イベント・株価・検証の分。
+最終更新: 2026-12-04(JST 18時ごろ)。実体経済データ(ドライバー)側は `docs/STATE-drivers.md`。ここは開示イベント・株価・検証の分。
 
 ## できたこと
 
@@ -20,7 +20,7 @@
 - 代わりの符号として「開示への初日の株価反応」を使った検証は全期間でできている(レポート7・8節)。
 - PDF 抽出が失敗する主な型: 画像だけのPDF、レンジ予想(XBRLなら中点で取れる)、列構成が標準(売上・営業・経常・純利益・EPS)と違う表。PDFのマイナス記号の取りこぼしで符号を誤った例が1件ある(XBRLと照合して判明)。
 
-## J-Quants(V2、Standard プラン)のデータ: `data/jquants/`(2026-12-04 取得中。`src/ml/` など他の担当も読んでよい。書き込みは `src/collect/jquants.py` だけ)
+## J-Quants(V2、Standard プラン)のデータ: `data/jquants/`(2026-12-04 取得完了。`src/ml/` など他の担当も読んでよい。書き込みは `src/collect/jquants.py` だけ)
 
 - 認証はこの環境のプロキシが付ける。コードは鍵を送らない・読まない。
 - 取得可能期間: **2016-12-04〜当日**(それより前は 400 `Your subscription covers the following dates: 2016-12-04 ~ `)。当日分は未確定なので取らない。
@@ -29,12 +29,12 @@
 | ファイル | 中身 | 状態 |
 |---|---|---|
 | `fins_summary/YYYYMMDD.json.gz` → `fins_summary.parquet` | `/fins/summary?date=`。その日に開示された決算短信・業績予想修正・配当予想修正のサマリー(1開示1行、全銘柄) | **完了** 2016-12-05〜2026-12-03 |
-| `bars_daily/YYYYMMDD.json.gz` → `bars_daily_YYYY.parquet`(年ごと) | `/equities/bars/daily?date=`。全銘柄の日足(1日 約3,800〜4,450行)。**その日に上場していた銘柄が入る=後に上場廃止になった銘柄も含む** | 取得中 |
+| `bars_daily/YYYYMMDD.json.gz` → `bars_daily_YYYY.parquet`(年ごと) | `/equities/bars/daily?date=`。全銘柄の日足(1日 約3,800〜4,450行)。**その日に上場していた銘柄が入る=後に上場廃止になった銘柄も含む** | **完了** 2016-12-05〜2026-12-03 |
 | `master/YYYYMMDD.json.gz` → `master.parquet` | `/equities/master?date=`。各月の最初の営業日と期間の両端の銘柄一覧(その時点の市場区分・業種) | **完了** 121時点 |
 | `topix.json` → `topix.parquet` | `/indices/bars/daily/topix`。TOPIX 四本値(配当なし)、2016-12-05〜 | 取得済み |
 | `calendar.json` | `/markets/calendar`。HolDiv 0=休日、1=営業日、2=半日立会、3=祝日取引のある休日 | 取得済み |
 | `status.csv` | 取得ログ(時刻, 種類, 日付, HTTP, 件数, ページ数, 秒) | |
-| `forecast_obs.parquet`、`forecast_revisions.parquet` | 通期会社予想の観測値の時系列と、その差分で作った修正イベント(`src/research/progress_build.py`) | 全期間で作り直す予定 |
+| `forecast_obs.parquet`、`forecast_revisions.parquet` | 通期会社予想の観測値の時系列と、その差分で作った修正イベント(`src/research/progress_build.py`) | 済(全期間) |
 
 parquet は `python3 -m src.collect.jquants --build` で作り直す(json.gz から。取得の途中でも流せる)。
 
@@ -50,15 +50,25 @@ parquet は `python3 -m src.collect.jquants --build` で作り直す(json.gz か
 - `bars_daily`: `O`/`H`/`L`/`C` 調整前、`UL`/`LL` ストップ高・安フラグ("1"=その日ストップ高/安)、`Vo` 出来高(株)、`Va` 売買代金(円)、`AdjFactor`(分割等の調整係数。その日に権利落ちがあると 1 以外)、`AdjO`/`AdjH`/`AdjL`/`AdjC`/`AdjVo` 調整後(**分割調整のみ。配当は調整されない**)、`MktCap` 時価総額(**百万円**。極洋 2025-05-09 で 52,239)、`ExRT`(意味未確認。見た範囲では null)。値が付かなかった日は O〜C が null。
 - `master`: `Date`、`CoName`、`S17`/`S33`(業種コードと `...Nm` 名称)、`ScaleCat`(TOPIX Core30 等)、`Mkt`/`MktNm`(0111 プライム、0112 スタンダード、0113 グロース。2022-04 より前は 0101 東証一部 など旧区分)、`Mrgn`(貸借区分)、`ProdCat`。
 
-**J-Quants の取得プロセス(2026-12-04 16:20 JST 時点)**
-
-| 処理 | PID | ログ | 状態 | 再開コマンド |
-|---|---|---|---|---|
-| 決算サマリー → 銘柄一覧(2016-12-04〜2026-12-03) | (終了) | `logs/jquants.log` | **完了**(17:16 JST。2,610平日、銘柄一覧 121時点) | `nohup python3 -m src.collect.jquants --what topix,fins,master --interval 1.6 >> logs/jquants.log 2>&1 &`(差分だけ取る) |
-| 日足(3本並行: 古い順1本+新しい順2本) | `pgrep -f "jquants --what bars"` | `logs/jquants_bars.log`、`_bars2.log`、`_bars3.log` | 17:17 JST 時点で 1,030/2,495 営業日。3本で約50回/分、残り約30分 | `nohup python3 -m src.collect.jquants --what bars >> logs/jquants_bars.log 2>&1 &` と `nohup python3 -m src.collect.jquants --what bars --reverse --part 0/2 >> logs/jquants_bars2.log 2>&1 &`、同 `--part 1/2 >> logs/jquants_bars3.log` |
-
-- どちらも取得済みの日を飛ばすので、同じコマンドで続きから再開できる。429 は70秒待って1回だけ再試行し、続けば止まる。403 等は再試行せず止まる。
-- **並行させるときは合計で毎分60回未満に**(`--interval` で調整)。
+**J-Quants の取得: すべて完了(2026-12-04 17:52 JST)。動いているプロセスは無い。**
+- 決算サマリー 2,609平日・190,257件、日足 2,494日分のファイル(うち値のある営業日 2,441、延べ約1,015万行、5,399銘柄コード。上場廃止 1,123銘柄を含む)、銘柄一覧 121時点、TOPIX 2,442日。
+- 日次の差分取得(前日分まで。取得済みの日は飛ばす。1分以内)と parquet の作り直し(約3分):
+  ```bash
+  python3 -m src.collect.jquants --what topix,fins,master,bars --interval 1.6
+  python3 -m src.collect.jquants --build
+  python3 -m src.research.progress_build      # forecast_obs / forecast_revisions と TDnet 照合
+  ```
+- コンテナを作り直したときの全期間の取り直し(約1時間40分。合計で毎分60回未満に):
+  ```bash
+  nohup python3 -m src.collect.jquants --what topix,fins,master --interval 1.6 >> logs/jquants.log 2>&1 &
+  nohup python3 -m src.collect.jquants --what bars >> logs/jquants_bars.log 2>&1 &
+  # 上の1本目が終わってから(並行は合計毎分60回未満):
+  nohup python3 -m src.collect.jquants --what bars --reverse --part 0/2 >> logs/jquants_bars2.log 2>&1 &
+  nohup python3 -m src.collect.jquants --what bars --reverse --part 1/2 >> logs/jquants_bars3.log 2>&1 &
+  ```
+- 429 は70秒待って1回だけ再試行し、続けば止まる。403 等は再試行せず止まる。
+- 注意: 調整後株価(Adj*)は取得時点の調整。後から分割があると過去の値が変わるので、分割をまたいで日次差分だけを足すと年ファイル間で不連続になる。検証の前に全期間を取り直すか、AdjFactor で直す(未対応)。
+- 派生ファイル: `forecast_obs.parquet`(通期会社予想の観測値 162,052行: Code, fy_end, consolidated, ts, sales/op/odp/np)、`forecast_revisions.parquet`(修正 35,724件: 各項目の `_prev`・`_pct`、`direction`、`rev_pct`、`via`)、`progress_events.parquet`(四半期短信 89,514件: 進捗率 p、基準 b_*、超過分 x_*、UP/DOWN、rr、保有リターン、売買代金・時価総額区分)。
 
 ## 動いているバックグラウンド処理(2026-12-04 12:51 JST 時点)
 
@@ -105,6 +115,15 @@ python3 -m src.research.baseline_revision_drift           # レポート再生�
 - ドライバー16系列×(銘柄別/業種別)×(反応回帰/株価感応度)+貿易統計(業種レベル)+対照2本の計8本を事前仕様で検証。最終期間まで同じ向きだったのは S2a(業種別・反応回帰、Q5−Q1 検証 +0.41% t 2.98、最終 +0.48% t 3.06)と対照のモメンタム(最終 +0.51% t 3.28)。
 - ただしどのスコアも上位2割の買いは平均マイナス、コスト控除後 −1%前後。**関門2で不通過。買いの戦略は残っていない。** 銘柄別の感応度と貿易統計(業種レベル)は効かなかった。
 - 2024〜2026年は今回の最終ホールドアウトとして使用済み。今後の未使用期間は2027年以降の新しいデータ。
+
+## 進捗率→上方修正の検証 第1弾の結果(2026-12-04、`reports/progress-revision-v1.md`)
+
+- 実行: `python3 -m src.research.progress_build && python3 -m src.research.progress_events && python3 -m src.research.progress_report --upto final`(約5分)。仕様と結果は `docs/experiments.md` の最後の節。
+- **H1 通過**: 進捗率の超過分(自社の過去同四半期比)の上位2割は、次の決算までの上方修正率が 31〜32%(全体16%)。Q5 − Q1〜Q4 は 学習 +18.6pt(t 30.4)/ 確認 +20.3pt(t 27.2)/ 最終 +19.0pt(t 18.7)。モメンタム・初日反応を入れても残る。
+- **H2 不通過(関門2)**: その上位2割を決算翌営業日引けで買い、上方修正か次の決算まで持つと、TOPIX 超過はコスト控除後 −0.34% / −0.27% / −2.41%。Q5 − Q1 は +1.0% / +2.1% / +2.7% で順位づけの力はあるが、買いだけでは取れない。
+- 過去の修正の数値(未解決1)、上場廃止銘柄の株価(未解決2)、時価総額(未解決3)は J-Quants Standard で 2016-12 以降について解決。2012〜2016-11 は従来どおり無い。
+- 2025〜2026-08 の開示はこの仮説の最終期間として使用済み。
+- 次の候補(どれも仕様を先に書く): (a) 規模を揃えた基準(同じ時価総額区分の平均)と配当込みでの測り直し、(b) 1Q・2Q だけ持ち 3Q の高進捗は通期決算の前に外す版(後付けで見えた差。未使用期間は 2026-08 以降だけ)、(c) 買いではなく「低進捗(Q1)を避ける/外す」規則としての利用、(d) 実体経済データのずれ → 進捗率 → 上方修正 の2段階(目的変数を株価でなく上方修正にできるようになった)、(e) 既存の基準検証・発表前検証を J-Quants の株価(廃止銘柄込み・TOPIX 指数)でやり直して生存バイアスの大きさを測る。
 
 ## 次にやるべきこと(優先度順)
 
