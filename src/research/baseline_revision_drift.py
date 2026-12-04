@@ -38,7 +38,8 @@ COST_ONEWAY = {"<0.3億円": 0.005, "0.3〜1億円": 0.003, "1〜10億円": 0.00
 def load_prices():
     files = sorted(PX.glob("*.parquet"))
     bench = pd.read_parquet(PX / f"{BENCH}.parquet").set_index("date")
-    cal = bench.index[bench["open"].notna()]
+    # Yahoo は祝日に出来高0のダミー行を返すことがある(2017-08〜2018-12 で確認)。1306 に出来高がある日だけを営業日とする
+    cal = bench.index[bench["open"].notna() & (bench["volume"].fillna(0) > 0)]
     ao, ac, tv, ok = {}, {}, {}, {}
     for f in files:
         d = pd.read_parquet(f).set_index("date")

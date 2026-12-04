@@ -9,7 +9,7 @@
 出力(1開示1行):
   id, source('xbrl'/'pdf'), period('FY'/'Q2'/...), consolidated(bool),
   sales_prev, sales_cur, op_prev, op_cur, ord_prev, ord_cur, ni_prev, ni_cur (百万円),
-  key_item, key_prev, key_cur, rev_pct(=(B-A)/|A|), direction('up'/'down'/'flat')
+  key_item, key_prev, key_cur, rev_pct(=(B-A)/|A|), direction('up'/'down'/'flat'), dir_any
 key_item は 営業利益→経常利益→純利益→売上高 の順で、前回・今回の両方がある最初の項目。
 通期(FY)を優先し、無ければ他の期間。連結を優先。
 """
@@ -107,6 +107,13 @@ def summarize(facts: list[dict]) -> dict | None:
 
 
 def finish(row: dict) -> dict | None:
+    # dir_any: 営業利益→経常利益→純利益 の順で、最初に前回と今回が違う項目の向き(営業利益据え置きで純利益だけ変わる修正を拾う)
+    row["dir_any"] = "flat"
+    for it in ("op", "ord", "ni"):
+        a, b = row.get(f"{it}_prev"), row.get(f"{it}_cur")
+        if a is not None and b is not None and a == a and b == b and a != b:
+            row["dir_any"] = "up" if b > a else "down"
+            break
     for it in KEY_ORDER:
         a, b = row.get(f"{it}_prev"), row.get(f"{it}_cur")
         if a is not None and b is not None and a == a and b == b:

@@ -29,3 +29,7 @@
 - 電力: www.jepx.jp の `_download.php` (POST dir=spot_summary&file=spot_summary_YYYY.csv, Referer必須, Shift_JIS)
 - 貿易統計: www.customs.go.jp / e-stat、アプリ売上ランキング: itunes.apple.com のRSS(履歴なし、毎日保存が必要)
 - 鍵が必要で未設定: api.jquants.com、api.edinet-fsa.go.jp。未接続: stooq.com、fred.stlouisfed.org
+
+## 利用者からの重点指定(2026-12-04)
+- ゲームの売上ランキングを重点テーマにする。「発売日の順位を見る」のではなく「1タイトルの順位を毎日積み上げて四半期売上を推計し、会社予想・四季報とのずれを見る」やり方(テスタ氏が語っていた方法)。
+- やること: 上位200位を毎日保存(snapshots/ に入れて push)、タイトル→上場会社の対応表、順位→売上の換算(各社の開示売上で較正)、過去の順位履歴を取れる公開ソースの調査(Web Archive 等。接続許可が要るホストはまとめて提案)。
