@@ -63,6 +63,15 @@ def xs_rank(v, t):
     return pd.Series(v).groupby(t).rank(pct=True).values
 
 
+def xs_ret_label(v, t):
+    """日ごとに上下1%で打ち切り、日ごとの標準偏差で割ったリターン(追加候補 B2 のラベル)。"""
+    s = pd.Series(v); g = s.groupby(t)
+    lo, hi = g.transform(lambda x: x.quantile(0.01)), g.transform(lambda x: x.quantile(0.99))
+    c = s.clip(lo, hi)
+    gc = c.groupby(t)
+    return ((c - gc.transform("mean")) / gc.transform("std")).values
+
+
 def rank_feats(X, t):
     df = pd.DataFrame(X)
     r = df.groupby(t).rank(pct=True)
@@ -157,7 +166,8 @@ def run(a):
     print(name, "train rows", Xtr.shape, flush=True)
     imp = {}
     for h in a.hs:
-        lab = xs_rank(d.label(("yn" if cfg["label"] == "yn" else "y") + str(h), we_tr, mtr), ttr)
+        raw = d.label(("yn" if cfg["label"] == "yn" else "y") + str(h), we_tr, mtr)
+        lab = xs_ret_label(raw, ttr) if base_run.endswith("2") else xs_rank(raw, ttr)
         for Y in a.year_list:
             f_l = out / f"lgb_h{h}_{Y}.npy"; f_r = out / f"ridge_h{h}_{Y}.npy"
             if f_l.exists() and (not a.ridge or f_r.exists()):
