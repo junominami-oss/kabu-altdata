@@ -5,8 +5,11 @@
 
 出力:
   data/drivers/appstore/rank_snapshots.csv   追記式 (snapshot_jst, feed, rank, app_id, bundle_id, name, artist, genre, release_date)
+  snapshots/appstore/rank_<YYYYMMDD_HHMM>.csv.gz  同じ行の圧縮コピー(git に入れる。data/ が消えても残る)
   data/drivers/appstore/raw/<YYYYMMDD>/<feed>_<HHMM>.json.gz
 注意: limit=200 を指定しても返るのは上位100件(2026-12-04 確認)。売上金額は分からず順位のみ。
+      上位200位は1フィードでは取れない。旧 charts エンドポイント(MZStoreServices.woa/ws/charts)は 404。
+      代わりにゲーム下位ジャンル別(各100件)を取り、和集合で100位より下を補う。
       Google Play 側は鍵なしの公式フィードがなく未取得。
 """
 from __future__ import annotations
@@ -17,7 +20,7 @@ import datetime as dt
 import gzip
 import json
 
-from .common import DATA, Blocked, atomic_write_bytes, fetch, log
+from .common import DATA, ROOT, Blocked, atomic_write_bytes, fetch, log
 
 SRC = "appstore"
 OUT = DATA / "appstore"
@@ -37,6 +40,15 @@ FEEDS = {
     "free_food": f"{BASE}/topfreeapplications/limit=200/genre=6023/json",
     "free_finance": f"{BASE}/topfreeapplications/limit=200/genre=6015/json",
 }
+# ゲームの下位ジャンル別セールスランキング。各100件なので、合わせるとゲーム総合100位より下のタイトルも拾える
+# (ただし順位は下位ジャンル内の順位。総合順位ではない)。
+GAME_SUBGENRES = {7001: "action", 7002: "adventure", 7003: "casual", 7004: "board", 7005: "card", 7006: "casino",
+                  7009: "family", 7011: "music", 7012: "puzzle", 7013: "racing", 7014: "rpg", 7015: "simulation",
+                  7016: "sports", 7017: "strategy", 7018: "trivia", 7019: "word"}
+FEEDS["grossing_ipad_games"] = f"{BASE}/topgrossingipadapplications/limit=200/genre=6014/json"
+for _g, _n in GAME_SUBGENRES.items():
+    FEEDS[f"grossing_games_{_n}"] = f"{BASE}/topgrossingapplications/limit=200/genre={_g}/json"
+
 COLS = ["snapshot_jst", "feed", "feed_updated", "rank", "app_id", "bundle_id", "name", "artist", "genre", "release_date"]
 
 
@@ -97,6 +109,14 @@ def main(argv=None) -> None:
             if new:
                 w.writerow(COLS)
             w.writerows(rows)
+        # 取り直せないデータなので、git に入れる小さな圧縮コピーも置く(CLAUDE.md の snapshots/ 規則)
+        import io
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(COLS)
+        w.writerows(rows)
+        atomic_write_bytes(ROOT / "snapshots" / "appstore" / f"rank_{now:%Y%m%d_%H%M}.csv.gz",
+                           gzip.compress(buf.getvalue().encode("utf-8"), 9))
     log(SRC, f"{len(rows)} 行を追記 ({len(set(r[1] for r in rows))} フィード)")
 
 
