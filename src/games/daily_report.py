@@ -132,10 +132,10 @@ def share(rank: pd.Series) -> pd.Series:
 
 
 def tkey(title: str) -> str:
-    """両ストアの同じタイトルを突き合わせるための粗いキー(先頭8文字、記号・空白を除く)。"""
+    """両ストアの同じタイトルを突き合わせるための粗いキー(先頭12文字、記号・空白を除く)。"""
     t = unicodedata.normalize("NFKC", title or "").lower()
     t = re.sub(r"^line[:: ]*", "", t)
-    return re.sub(r"[^0-9a-zぁ-んァ-ヶー一-龥]", "", t)[:8]
+    return re.sub(r"[^0-9a-zぁ-んァ-ヶー一-龥]", "", t)[:12]
 
 
 def quarter_bounds(day: dt.date, fy_end_month: int) -> tuple[dt.date, dt.date]:
