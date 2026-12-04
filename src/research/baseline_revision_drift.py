@@ -152,8 +152,11 @@ def stat(df: pd.DataFrame, col: str, cost: bool = True, side: int = 1) -> dict:
     if d.empty:
         return dict(n=0)
     x = wins(d[col]) * side
-    daily = x.groupby(d["entry_date"]).mean()
-    t = daily.mean() / (daily.std(ddof=1) / np.sqrt(len(daily))) if len(daily) > 2 and daily.std(ddof=1) > 0 else np.nan
+    # 日付クラスタ頑健な標準誤差: 同じエントリー日のイベントは1つの塊として扱う
+    dev = (x - x.mean()).groupby(d["entry_date"]).sum()
+    se = np.sqrt((dev ** 2).sum()) / len(x)
+    t = x.mean() / se if len(dev) > 2 and se > 0 else np.nan
+    daily = dev
     out = dict(n=len(x), mean=x.mean(), median=x.median(), win=(x > 0).mean(), t=t, days=len(daily))
     if cost:
         out["net"] = (x - d["cost_rt"].fillna(0.01)).mean()
@@ -177,7 +180,7 @@ def table_h(df: pd.DataFrame, prefix="ex", side=1) -> str:
 
 
 def h_label(h):
-    return "当日引け" if h == 0 else f"{h}営業日後"
+    return "エントリー当日引け" if h == 0 else f"{h}営業日後"
 
 
 def table_by(df: pd.DataFrame, by: str, hs=(1, 5, 20, 60), prefix="ex", order=None, side=1) -> str:
@@ -223,7 +226,7 @@ def main() -> int:
     A(f"- 株価: Yahoo Finance chart API の日足 {len(AO.columns) - 1:,} 銘柄(現在上場している銘柄のみ)、"
       f"{cal[0]:%Y-%m-%d}〜{cal[-1]:%Y-%m-%d}。ベンチマークは 1306(TOPIX連動ETF、配当込み調整後)")
     A("- 超過リターン = 個別銘柄(寄り→h営業日後終値、配当・分割調整後) − 1306 の同区間。"
-      "平均は上下0.5%を丸めた値(winsorize)。t値はエントリー日ごとの平均を1標本として計算(同日イベントの相関を考慮)。")
+      "平均は上下0.5%を丸めた値(winsorize)。t値はエントリー日でクラスタした標準誤差で計算(同じ日のイベントは独立とみなさない)。")
     A("- コスト控除後 = 平均超過 − 往復コスト(片道: 売買代金10億円以上0.05% / 1〜10億円0.10% / 0.3〜1億円0.30% / 0.3億円未満0.50%。仮定値であり実測ではない)。")
     A("- **時価総額別は出せていない**(発行済株式数の時系列を無料で取れていない)。代わりに開示前20営業日の売買代金中央値で分けた。\n")
     if FINDINGS.exists():

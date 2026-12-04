@@ -60,7 +60,8 @@ def main(argv=None) -> None:
     try:
         for db, prefix in TARGETS.items():
             meta = get_meta(db)
-            meta = meta[meta.SERIES_CODE.str.startswith(prefix)].reset_index(drop=True)
+            # 1回の要求に期種(月次/四半期/年)を混ぜられないので月次だけ
+            meta = meta[meta.SERIES_CODE.str.startswith(prefix) & (meta.FREQUENCY == "MONTHLY")].reset_index(drop=True)
             last = str(meta.LAST_UPDATE.astype(str).max())
             vp = OUT / "vintages" / f"{db}_{last}.parquet"
             if vp.exists() and (OUT / f"{db}_values.parquet").exists():

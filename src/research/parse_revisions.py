@@ -134,7 +134,10 @@ RE_RANGE = re.compile(r"(\d)\s*[~〜～]\s*([△▲\-−–]?\s?\d)")
 
 
 def _nums(s: str) -> list[float]:
-    s = re.sub(r"\([A-ZＡ-Ｚa-z]\)|[(（][^)）]{0,6}[)）]", " ", s)   # (A) (B) や注記を除去
+    s = re.sub(r"[(（][^)）]*(年|月|日|公表|発表)[^)）]*[)）]", " ", s)        # (2026年5月13日公表) 等
+    s = re.sub(r"\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日(公表|発表)?", " ", s)
+    s = re.sub(r"\([A-ZＡ-Ｚa-z]\)|[(（][^)）]{0,6}[)）]", " ", s)              # (A) (B) や短い注記
+    s = re.sub(r"(\d)\s*円\s*(\d{1,2})\s*銭", r"\1.\2", s)                  # 82円85銭 → 82.85
     vals = []
     for m in RE_NUM.finditer(s):
         t = m.group(0).replace(",", "").replace(" ", "")
@@ -148,9 +151,16 @@ def _nums(s: str) -> list[float]:
     return vals
 
 
+RE_PREV = re.compile(r"^前回(発表|公表)?(の)?(業績)?予想")
+RE_CUR = re.compile(r"^今回(修正|発表|公表)?(の)?(業績)?予想")
+RE_DIFF = re.compile(r"^増減額")
+
+
 def parse_pdf(path: Path) -> dict | None:
     """標準形(売上高, 営業利益, 経常利益, 純利益, EPS の5列、または営業利益なしの4列)だけを対象にした簡易抽出。
-    最初に出てくる「通期」ブロックを優先し、無ければ最初の表。単位は百万円/千円/億円を判定。"""
+    「前回…予想」行〜「今回…予想」行の手前までを前回値、「今回…予想」行〜「増減額」行の手前までを今回値として
+    数字を拾う(数値がラベルの次の行に来るレイアウトに対応)。通期ブロックを優先。単位は百万円/千円/億円を判定。
+    レンジ予想・画像PDF・列構成が標準と違う表は対象外(None)。"""
     import pdfplumber
     try:
         with pdfplumber.open(path) as pdf:
@@ -159,46 +169,43 @@ def parse_pdf(path: Path) -> dict | None:
         return None
     text = unicodedata.normalize("NFKC", text)
     lines = [l.strip() for l in text.split("\n") if l.strip()]
-    blocks = []  # (start_idx, prev_line, cur_line)
-    for i, l in enumerate(lines):
-        if re.match(r"^前回(発表)?(予想|公表)", l.replace(" ", "")):
-            for j in range(i + 1, min(i + 6, len(lines))):
-                if re.match(r"^今回(修正|発表)?(予想|実績)?", lines[j].replace(" ", "")):
-                    blocks.append((i, l, lines[j]))
-                    break
-    if not blocks:
-        return None
-
-    def ctx(i):  # ブロック直前の見出し(通期か、連結か、単位、列)
-        return " ".join(lines[max(0, i - 8):i]).replace(" ", "")
-
+    comp = [l.replace(" ", "") for l in lines]
     cand = []
-    for i, pl, cl in blocks:
-        if "実績" in cl.replace(" ", "")[:8]:
-            continue  # 予想と実績の差異の表
-        c = ctx(i)
-        if RE_RANGE.search(pl) or RE_RANGE.search(cl):
+    for i, l in enumerate(comp):
+        if not RE_PREV.match(l):
+            continue
+        j = next((x for x in range(i + 1, min(i + 5, len(comp))) if RE_CUR.match(comp[x])), None)
+        if j is None:
+            continue
+        k = next((x for x in range(j + 1, min(j + 5, len(comp))) if RE_DIFF.match(comp[x])), None)
+        if k is None:
+            continue
+        pl, cl = " ".join(lines[i:j]), " ".join(lines[j:k])
+        if "~" in pl or "~" in cl or "〜" in pl or "〜" in cl:
             continue  # レンジ予想は対象外
+        c = "".join(comp[max(0, i - 10):i])
+        pl = re.sub(r"百万円|千円|億円|円銭|円", " ", pl) if not re.search(r"\d\s*円\s*\d+\s*銭", pl) else re.sub(r"百万円|千円|億円", " ", pl)
+        cl = re.sub(r"百万円|千円|億円|円銭|円", " ", cl) if not re.search(r"\d\s*円\s*\d+\s*銭", cl) else re.sub(r"百万円|千円|億円", " ", cl)
         a, b = _nums(pl), _nums(cl)
         if len(a) != len(b) or len(a) < 3:
             continue
-        has_op = "営業利益" in c or "営業損失" in c or "事業利益" in c
+        has_op = bool(re.search(r"営業(利益|損失|損益)|事業利益", c))
         cols = ["sales", "op", "ord", "ni"] if has_op else ["sales", "ord", "ni"]
         if len(a) not in (len(cols), len(cols) + 1):  # EPS列あり/なし
             continue
         unit = 1.0
-        mu = re.findall(r"(百万円|千円|億円)", c)
+        mu = re.findall(r"(百万円|千円|億円)", c + comp[i])
         if mu:
             unit = {"百万円": 1.0, "千円": 1e-3, "億円": 100.0}[mu[-1]]
-        is_fy = bool(re.search(r"通期|年間", c)) and not re.search(r"(第2四半期|中間期?)(連結|個別)?(累計)?(期間)?(業績)?予想(数値)?の修正\(", c[-120:])
         # 直近の見出しで判定: 「通期」と「第2四半期/中間」のうち後に出た方
-        pos_fy = max(c.rfind("通期"), c.rfind("年間"))
-        pos_h = max(c.rfind("第2四半期"), c.rfind("中間"))
-        is_fy = pos_fy > pos_h or (pos_fy == -1 and pos_h == -1)
-        cons = not (c.rfind("個別") > c.rfind("連結"))
+        c2 = "".join(comp[max(0, i - 14):i])
+        pos_fy = max(c2.rfind("通期"), c2.rfind("年間"))
+        pos_h = max(c2.rfind("第2四半期"), c2.rfind("中間期"), c2.rfind("第3四半期"), c2.rfind("第1四半期"))
+        is_fy = pos_fy >= pos_h
+        cons = not (c2.rfind("個別") > c2.rfind("連結"))
         row = dict(period="FY" if is_fy else "Q2", consolidated=cons)
-        for k, col in enumerate(cols):
-            row[f"{col}_prev"], row[f"{col}_cur"] = a[k] * unit, b[k] * unit
+        for kk, col in enumerate(cols):
+            row[f"{col}_prev"], row[f"{col}_cur"] = a[kk] * unit, b[kk] * unit
         for col in ("sales", "op", "ord", "ni"):
             row.setdefault(f"{col}_prev", float("nan"))
             row.setdefault(f"{col}_cur", float("nan"))
@@ -209,35 +216,48 @@ def parse_pdf(path: Path) -> dict | None:
     return finish(cand[0][3])
 
 
+def _job(args):
+    rid, kind, path = args
+    try:
+        r = parse_xbrl_zip(Path(path)) if kind == "xbrl" else parse_pdf(Path(path))
+    except Exception:
+        r = None
+    return rid, kind, r
+
+
 def main() -> int:
+    import logging
+    from concurrent.futures import ProcessPoolExecutor
+    logging.getLogger("pdfminer").setLevel(logging.ERROR)
     ev = pd.read_parquet(ROOT / "data" / "events.parquet")
     ev = ev[ev["is_revision"] & ~ev["is_fund"]]
-    rows = []
-    n_x = n_p = 0
+    jobs = []
     for r in ev.itertuples():
         d = DOCS / f"{r.date:%Y%m%d}"
         if not d.exists():
             continue
-        xr = pr = None
         if isinstance(r.xbrl_url, str):
             p = d / r.xbrl_url.rsplit("/", 1)[-1]
             if p.exists():
-                xr = parse_xbrl_zip(p)
+                jobs.append((r.id, "xbrl", str(p)))
         if isinstance(r.pdf_url, str):
             p = d / r.pdf_url.rsplit("/", 1)[-1]
             if p.exists():
-                pr = parse_pdf(p)
-        if xr:
-            rows.append(dict(id=r.id, source="xbrl", **xr)); n_x += 1
-        if pr:
-            rows.append(dict(id=r.id, source="pdf", **pr)); n_p += 1
+                jobs.append((r.id, "pdf", str(p)))
+    rows = []
+    with ProcessPoolExecutor(3) as ex:
+        for rid, kind, res in ex.map(_job, jobs, chunksize=8):
+            if res:
+                rows.append(dict(id=rid, source=kind, **res))
     df = pd.DataFrame(rows)
     df.to_parquet(ROOT / "data" / "revisions_raw.parquet", index=False)
     # 1開示1行: XBRL優先
     df["rank"] = (df["source"] != "xbrl").astype(int)
     best = df.sort_values(["id", "rank"]).drop_duplicates("id").drop(columns="rank")
     best.to_parquet(OUT, index=False)
-    print(f"XBRL {n_x} 件 / PDF {n_p} 件 → {len(best)} 開示")
+    nj = pd.Series([j[1] for j in jobs]).value_counts()
+    nr = df["source"].value_counts()
+    print(f"ファイル: XBRL {nj.get('xbrl', 0)} / PDF {nj.get('pdf', 0)} → 抽出成功: XBRL {nr.get('xbrl', 0)} / PDF {nr.get('pdf', 0)} → {len(best)} 開示")
     return 0
 
 
