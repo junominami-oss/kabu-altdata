@@ -1,6 +1,6 @@
 # STATE: 現在の状態と次の作業
 
-最終更新: 2026-12-04(JST 13時ごろ)。実体経済データ(ドライバー)側は `docs/STATE-drivers.md`。ここは開示イベント・株価・検証の分。
+最終更新: 2026-12-04(JST 16時20分ごろ)。実体経済データ(ドライバー)側は `docs/STATE-drivers.md`。ここは開示イベント・株価・検証の分。
 
 ## できたこと
 
@@ -19,6 +19,46 @@
 - **2012年〜の長期**: タイトルに「上方」「下方」等と書かれた修正だけ(上方 1,014件、下方 384件 = 修正開示 60,632件の 2.3%)。大きさは分からない。上方に偏っており修正全体の代表ではない。
 - 代わりの符号として「開示への初日の株価反応」を使った検証は全期間でできている(レポート7・8節)。
 - PDF 抽出が失敗する主な型: 画像だけのPDF、レンジ予想(XBRLなら中点で取れる)、列構成が標準(売上・営業・経常・純利益・EPS)と違う表。PDFのマイナス記号の取りこぼしで符号を誤った例が1件ある(XBRLと照合して判明)。
+
+## J-Quants(V2、Standard プラン)のデータ: `data/jquants/`(2026-12-04 取得中。`src/ml/` など他の担当も読んでよい。書き込みは `src/collect/jquants.py` だけ)
+
+- 認証はこの環境のプロキシが付ける。コードは鍵を送らない・読まない。
+- 取得可能期間: **2016-12-04〜当日**(それより前は 400 `Your subscription covers the following dates: 2016-12-04 ~ `)。当日分は未確定なので取らない。
+- 流量(実測): 1分間に約70回を超えたところで 429 が出た(70秒待って再試行で復帰)。全プロセス合計で毎分60回未満に抑えている。ページング(pagination_key)は日付指定の1日分では一度も出ていない(日足 約4,400行、決算 最大 約1,000行でも1ページ)。
+
+| ファイル | 中身 | 状態 |
+|---|---|---|
+| `fins_summary/YYYYMMDD.json.gz` → `fins_summary.parquet` | `/fins/summary?date=`。その日に開示された決算短信・業績予想修正・配当予想修正のサマリー(1開示1行、全銘柄) | 取得中(下の表) |
+| `bars_daily/YYYYMMDD.json.gz` → `bars_daily_YYYY.parquet`(年ごと) | `/equities/bars/daily?date=`。全銘柄の日足(1日 約3,800〜4,450行)。**その日に上場していた銘柄が入る=後に上場廃止になった銘柄も含む** | 取得中 |
+| `master/YYYYMMDD.json.gz` → `master.parquet` | `/equities/master?date=`。各月の最初の営業日と期間の両端の銘柄一覧(その時点の市場区分・業種) | 決算サマリーの後に取得 |
+| `topix.json` → `topix.parquet` | `/indices/bars/daily/topix`。TOPIX 四本値(配当なし)、2016-12-05〜 | 取得済み |
+| `calendar.json` | `/markets/calendar`。HolDiv 0=休日、1=営業日、2=半日立会、3=祝日取引のある休日 | 取得済み |
+| `status.csv` | 取得ログ(時刻, 種類, 日付, HTTP, 件数, ページ数, 秒) | |
+| `forecast_obs.parquet`、`forecast_revisions.parquet` | 通期会社予想の観測値の時系列と、その差分で作った修正イベント(`src/research/progress_build.py`) | 全期間で作り直す予定 |
+
+parquet は `python3 -m src.collect.jquants --build` で作り直す(json.gz から。取得の途中でも流せる)。
+
+**列の意味(実物で確認したもの)**
+- 共通: `Code` は5桁(普通株は4桁+`0`。例 7203 → `72030`)。
+- `fins_summary`: `DiscDate`/`DiscTime`(開示日・時刻。古い年は `HH:MM`、新しい年は `HH:MM:SS`)、`DiscNo`、`DocType`(例 `2QFinancialStatements_Consolidated_JP`、`FYFinancialStatements_Consolidated_IFRS`、`EarnForecastRevision`、`DividendForecastRevision`、REIT は `..._REIT` / `REITEarnForecastRevision`)、`CurPerType`(1Q/2Q/3Q/FY。**累計**期間の種別)、`CurPerSt`/`CurPerEn`(累計期間)、`CurFYSt`/`CurFYEn`(当期)、`NxtFYSt`/`NxtFYEn`(来期。通期短信のみ)。
+  - 実績(累計): `Sales` 売上、`OP` 営業利益、`OdP` 経常利益、`NP` 純利益、`EPS`、`DEPS`(希薄化後)、`TA` 総資産、`Eq` 純資産、`EqAR` 自己資本比率、`BPS`、`CFO`/`CFI`/`CFF`、`CashEq`、`ShOutFY` 期末発行済株式数(自己株含む)、`TrShFY` 期末自己株式数、`AvgSh` 期中平均株式数。
+  - 会社予想: `FSales`/`FOP`/`FOdP`/`FNP`/`FEPS` = **当期の通期予想**、`FSales2Q` 等 = 当期の第2四半期累計予想、`NxFSales`/`NxFOP`/`NxFOdP`/`NxFNp`/`NxFEPS` = **来期の通期予想**(通期短信に載る期初予想。`NxFNp` だけ小文字の p)。
+  - 配当: `Div1Q`〜`DivAnn` 実績、`FDiv*` 当期予想、`NxFDiv*` 来期予想。
+  - `NC` が付く列(`NCSales`、`FNCOP`、`NxFNCOP` など)は非連結(単体)の値。連結の会社は連結側に、単体だけの会社は NC 側に入る。
+  - **修正開示(`EarnForecastRevision`)には「今回の予想」だけが入り、「前回の予想」は無い。** 修正の方向・大きさは同じ決算期(`CurFYEn`)の予想値を時系列で並べて差分を取る必要がある(`forecast_revisions.parquet` がそれ)。
+  - 値は円単位の数値(parquet では float)。空欄は欠損。前年同期の値は入っていない。
+- `bars_daily`: `O`/`H`/`L`/`C` 調整前、`UL`/`LL` ストップ高・安フラグ("1"=その日ストップ高/安)、`Vo` 出来高(株)、`Va` 売買代金(円)、`AdjFactor`(分割等の調整係数。その日に権利落ちがあると 1 以外)、`AdjO`/`AdjH`/`AdjL`/`AdjC`/`AdjVo` 調整後(**分割調整のみ。配当は調整されない**)、`MktCap` 時価総額(**百万円**。極洋 2025-05-09 で 52,239)、`ExRT`(意味未確認。見た範囲では null)。値が付かなかった日は O〜C が null。
+- `master`: `Date`、`CoName`、`S17`/`S33`(業種コードと `...Nm` 名称)、`ScaleCat`(TOPIX Core30 等)、`Mkt`/`MktNm`(0111 プライム、0112 スタンダード、0113 グロース。2022-04 より前は 0101 東証一部 など旧区分)、`Mrgn`(貸借区分)、`ProdCat`。
+
+**J-Quants の取得プロセス(2026-12-04 16:20 JST 時点)**
+
+| 処理 | PID | ログ | 状態 | 再開コマンド |
+|---|---|---|---|---|
+| 決算サマリー → 銘柄一覧(2016-12-04〜) | 2613 | `logs/jquants.log` | 約35回/分。全2,610平日のうち未取得 約2,100日、約1時間 | `nohup python3 -m src.collect.jquants --what topix,fins,master --interval 1.6 >> logs/jquants.log 2>&1 &` |
+| 日足(古い日付から) | 2464 | `logs/jquants_bars.log` | 1回 約3〜5秒(応答が大きい)=約18回/分。全2,495営業日、約2.3時間。決算サマリーが終わったら `--reverse` の2本目を足す | `nohup python3 -m src.collect.jquants --what bars >> logs/jquants_bars.log 2>&1 &`(2本目: `--what bars --reverse >> logs/jquants_bars2.log`) |
+
+- どちらも取得済みの日を飛ばすので、同じコマンドで続きから再開できる。429 は70秒待って1回だけ再試行し、続けば止まる。403 等は再試行せず止まる。
+- **並行させるときは合計で毎分60回未満に**(`--interval` で調整)。
 
 ## 動いているバックグラウンド処理(2026-12-04 12:51 JST 時点)
 
