@@ -96,6 +96,7 @@ def main():
     for c in ["Sales", "OP", "NP"]:
         den = s[f"{c}_py"].abs()
         s[f"g_{c}"] = ((s[c] - s[f"{c}_py"]) / den).clip(-2, 2).where(den > 0)
+    q = s["CurPerType"].isin(["1Q", "2Q", "3Q"])
     py_prog = (s["OP_py"] / s["OP_lfy"]).where((s["OP_lfy"] > 0))
     s["prog_yoy"] = np.where(q, s["prog"] - py_prog.clip(-1, 2), np.nan)
     # 通期短信では「前期実績」= 今回の実績

@@ -225,7 +225,7 @@ def place_ffill(T, N, R, j, v):
     """(R, j) に v を置いて下方向に埋める(同じセルは後の行が勝つ)。"""
     M = np.full((T, N), np.nan, dtype=np.float32)
     M[R, j] = v
-    return pd.DataFrame(M).ffill().values
+    return np.array(pd.DataFrame(M).ffill().values)
 
 
 def feats_events(px, cs):
