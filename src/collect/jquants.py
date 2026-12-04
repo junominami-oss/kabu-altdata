@@ -17,7 +17,7 @@
 使い方:
   python3 -m src.collect.jquants --what fins            # 決算サマリーだけ(優先)
   python3 -m src.collect.jquants --what fins,master,bars
-  python3 -m src.collect.jquants --build                 # parquet にまとめる(fins_summary.parquet, bars_daily.parquet, master.parquet)
+  python3 -m src.collect.jquants --build                 # parquet にまとめる(fins_summary.parquet, bars_daily_YYYY.parquet, master.parquet, topix.parquet)
 """
 from __future__ import annotations
 
@@ -184,9 +184,27 @@ def build():
         df.to_parquet(OUT / "fins_summary.parquet", index=False)
         print("fins_summary.parquet", len(df), df.DiscDate.min(), df.DiscDate.max())
     if (OUT / "bars_daily").exists():
-        df = load("bars_daily")
-        df.to_parquet(OUT / "bars_daily.parquet", index=False)
-        print("bars_daily.parquet", len(df), df.Date.min(), df.Date.max(), df.Code.nunique())
+        # 行数が多い(約1,000万行)ので年ごとの parquet に分ける: bars_daily_YYYY.parquet
+        years = sorted({p.name[:4] for p in (OUT / "bars_daily").glob("*.json.gz")})
+        for y in years:
+            parts = []
+            for p in sorted((OUT / "bars_daily").glob(f"{y}*.json.gz")):
+                with gzip.open(p, "rt") as f:
+                    rows = json.load(f)
+                if rows:
+                    parts.append(pd.DataFrame(rows))
+            if not parts:
+                continue
+            df = pd.concat(parts, ignore_index=True)
+            for c in df.columns:
+                if c not in ("Date", "Code", "UL", "LL"):
+                    df[c] = pd.to_numeric(df[c], errors="coerce")
+            df.to_parquet(OUT / f"bars_daily_{y}.parquet", index=False)
+            print(f"bars_daily_{y}.parquet", len(df), df.Date.min(), df.Date.max(), df.Code.nunique(), flush=True)
+    if (OUT / "topix.json").exists():
+        df = pd.DataFrame(json.loads((OUT / "topix.json").read_text()))
+        df.to_parquet(OUT / "topix.parquet", index=False)
+        print("topix.parquet", len(df), df.Date.min(), df.Date.max())
     if (OUT / "master").exists():
         df = load("master")
         df.to_parquet(OUT / "master.parquet", index=False)
