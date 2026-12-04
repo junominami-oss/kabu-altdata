@@ -98,6 +98,12 @@ def match_tdnet(f: pd.DataFrame) -> dict:
     j["hm"] = j["DiscTime"].str[:5]
     j["d"] = j["DiscDate"]
     out = {"period": [lo, hi]}
+    # 普通株(プライム・スタンダード・グロース。期間中のどこかの銘柄一覧に載っていたもの)に揃える
+    m = pd.read_parquet(JQ / "master.parquet", columns=["Code", "Mkt"])
+    common = set(m[m["Mkt"].isin(["0111", "0112", "0113"])]["Code"])
+    out["jq_rows_not_common"] = int((~j["Code"].isin(common)).sum())
+    j = j[j["Code"].isin(common)]
+    ev = ev[ev["Code"].isin(common)]
     pairs = [("決算短信", j[j["is_stmt"]], ev[ev["is_tanshin"] & ~ev["is_correction"]]),
              ("業績予想修正", j[j["is_rev"]], ev[ev["is_revision"] & ~ev["is_correction"]])]
     for name, a, b in pairs:
@@ -109,6 +115,13 @@ def match_tdnet(f: pd.DataFrame) -> dict:
             "jq_days": len(da), "td_days": len(db), "both_days": len(da & db),
             "jq_only_examples": sorted(da - db)[:8], "td_only_examples": sorted(db - da)[:8],
         }
+        # 時刻のずれ(同じ銘柄・同じ日で1件ずつのもの)
+        ta = a.drop_duplicates(["Code", "d"], keep=False)[["Code", "d", "hm"]]
+        tb = b.drop_duplicates(["Code", "d"], keep=False)[["Code", "d", "hm"]]
+        mm = ta.merge(tb, on=["Code", "d"], suffixes=("_jq", "_td"))
+        out[name]["one_to_one_days"] = len(mm)
+        out[name]["one_to_one_same_time"] = int((mm["hm_jq"] == mm["hm_td"]).sum())
+        out[name]["time_diff_examples"] = mm[mm["hm_jq"] != mm["hm_td"]].head(8).values.tolist()
         if name == "業績予想修正":
             # TDnet 側の「修正」には配当予想修正・子会社の修正・タイトルだけの開示も入る。J-Quants の修正+配当修正+短信の日と比べる
             dall = set(zip(j["Code"], j["d"]))
