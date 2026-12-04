@@ -65,7 +65,7 @@ def main():
     delisted = ~surv & (last < T - 10)
     idx = np.arange(T)[:, None]
     gone_next = (idx == (last[None, :] + 1)) & delisted[None, :]          # 最後の日の翌日
-    rb = tp.reindex(C.index).pct_change().values; rb[~contig] = np.nan
+    rb = np.array(tp.reindex(C.index).pct_change().values, dtype=float); rb[~contig] = np.nan
     yrs = C.index.year.values
     res = {"days": int(T), "first": str(C.index[0].date()), "last": str(C.index[-1].date()), "contig_days": int(contig.sum()),
            "n_stocks": len(stocks), "n_surv": int(surv.sum()), "n_delisted": int(delisted.sum())}
