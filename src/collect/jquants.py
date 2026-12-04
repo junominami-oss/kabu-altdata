@@ -7,6 +7,7 @@
   fins_summary/YYYYMMDD.json.gz      /fins/summary?date=   その日に開示された決算短信・業績予想修正のサマリー(全銘柄)
   bars_daily/YYYYMMDD.json.gz        /equities/bars/daily?date=  全銘柄の日足
   master/YYYYMMDD.json.gz            /equities/master?date=  その時点の銘柄一覧(各月の最初の営業日と期間の両端)
+  topix.json                         /indices/bars/daily/topix(TOPIX 四本値、全期間。Light 以上)
   status.csv                         取得ログ(時刻, 種類, 日付, HTTP, 件数, ページ数, 秒)
 
 再開: 保存済みの日付は飛ばす。同じコマンドをもう一度流せば続きから。
@@ -36,7 +37,8 @@ from pathlib import Path
 BASE = "https://api.jquants.com/v2"
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "jquants"
-INTERVAL = 2.5
+INTERVAL = 1.6   # 実測: Standard でも1分間に約70回を超えたところで 429 が出た。全プロセス合計で毎分60回未満に抑える
+REVERSE = False
 WAIT_429 = 70
 _last = [0.0]
 
@@ -91,12 +93,13 @@ def get(path, params=None):
 def covered_range():
     """期間外を要求したときのエラー文から契約の取得可能期間を読む。"""
     code, _, _, msg = get("/fins/summary", {"date": "20100104"})
-    m = re.search(r"(\d{4}-\d{2}-\d{2}) ~ (\d{4}-\d{2}-\d{2})", msg)
+    m = re.search(r"(\d{4}-\d{2}-\d{2}) ~ ?(\d{4}-\d{2}-\d{2})?", msg)
     if not m:
         raise Stop(f"取得可能期間が読めない: {code} {msg}")
     print("期間外のエラー文:", code, msg, flush=True)
-    (OUT / "covered_range.txt").write_text(f"{m.group(1)} {m.group(2)}\n{code} {msg}\n")
-    return dt.date.fromisoformat(m.group(1)), dt.date.fromisoformat(m.group(2))
+    end = m.group(2) or dt.date.today().isoformat()      # 終わりが書かれていないプラン(Standard)は今日まで
+    (OUT / "covered_range.txt").write_text(f"{m.group(1)} {end}\n{code} {msg}\n")
+    return dt.date.fromisoformat(m.group(1)), dt.date.fromisoformat(end)
 
 
 def calendar():
@@ -111,10 +114,15 @@ def calendar():
 def fetch_dates(kind, path, dates):
     d = OUT / kind
     d.mkdir(parents=True, exist_ok=True)
-    todo = [x for x in dates if not (d / f"{x:%Y%m%d}.json.gz").exists()]
+    today = dt.date.today()
+    todo = [x for x in dates if x < today and not (d / f"{x:%Y%m%d}.json.gz").exists()]   # 当日分は未確定なので取らない
+    if REVERSE:
+        todo = todo[::-1]
     print(f"{kind}: 対象 {len(dates)}日、未取得 {len(todo)}日", flush=True)
     for i, x in enumerate(todo):
         t = time.time()
+        if (d / f"{x:%Y%m%d}.json.gz").exists():      # 並行している別プロセスが取った
+            continue
         code, rows, pages, msg = get(path, {"date": f"{x:%Y%m%d}"})
         _log(kind, x.isoformat(), code, len(rows), pages, time.time() - t)
         if code != 200:
@@ -141,6 +149,13 @@ def collect(what):
             fetch_dates("fins_summary", "/fins/summary", weekdays)  # 祝日の開示も拾うため平日すべて
         elif w == "bars":
             fetch_dates("bars_daily", "/equities/bars/daily", biz)
+        elif w == "topix":
+            code, rows, pages, msg = get("/indices/bars/daily/topix")
+            _log("topix", "", code, len(rows), pages, 0)
+            if code != 200:
+                raise Stop(f"topix {code} {msg}")
+            (OUT / "topix.json").write_text(json.dumps(rows))
+            print("topix", len(rows), flush=True)
         elif w == "master":
             firsts = {}
             for x in biz:
@@ -182,7 +197,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--what", default="fins,master,bars")
     ap.add_argument("--build", action="store_true")
+    ap.add_argument("--interval", type=float, default=INTERVAL, help="リクエスト間隔(秒)。並行する全プロセスの合計で毎分60回未満にする")
+    ap.add_argument("--reverse", action="store_true", help="新しい日付から取る(2本目を並行させるとき用)")
     a = ap.parse_args()
+    global INTERVAL, REVERSE
+    INTERVAL, REVERSE = a.interval, a.reverse
     if a.build:
         build()
         return
