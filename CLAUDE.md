@@ -17,6 +17,12 @@
 - `src/collect/` データ取得、`src/research/` 検証、`data/` (git管理外)、`reports/` 結果、`docs/STATE.md` 現在の状態と次の作業
 - 定期起動のたびに `docs/STATE.md` を読み、止まっているものを直し、次の作業を進め、STATE.md を更新する。
 
+## 保存(GitHub: junominami-oss/kabu-altdata、main に直接 push)
+- コード・docs・reports は作業の区切りごとに commit して `git push origin main`。
+- `data/` は git 管理外(大きく、取り直せる)。取り直せないデータ(アプリ売上ランキングの日次スナップショット等)は
+  `snapshots/` に小さな圧縮ファイルで置き、git に入れて push する。
+- コンテナが作り直されたら、リポジトリを clone し直し、STATE.md の再開コマンドで data/ を取り直す。
+
 ## 使えるデータ元(接続確認済み 2026-12-04)
 - TDnet適時開示一覧: webapi.yanoshin.jp (2012年〜、タイトル・時刻・PDF/XBRLのURL)、www.release.tdnet.info
 - 株価・為替・商品先物: query1.finance.yahoo.com の chart API(非公式)
