@@ -27,7 +27,7 @@ def load_fins():
     d = d[d["Code"].astype(str).str.len() == 5]
     d = d[d["Code"].astype(str).str.endswith("0")].copy()
     d["code"] = d["Code"].astype(str).str[:4]
-    d["ts"] = pd.to_datetime(d["DiscDate"] + " " + d["DiscTime"].fillna("15:00:00").replace("", "15:00:00"), errors="coerce")
+    d["ts"] = pd.to_datetime(d["DiscDate"].str[:10] + " " + d["DiscTime"].fillna("15:00:00").replace("", "15:00:00").str[:5], format="%Y-%m-%d %H:%M", errors="coerce")
     return d.dropna(subset=["ts"])
 
 

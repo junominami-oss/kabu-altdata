@@ -1,6 +1,6 @@
 # ドライバー系データ 取得状況の実測
 
-作成: 2026-12-04T03:43:26+00:00(`python -m src.collect.drivers.summary` で再生成。数字はすべて data/drivers/ の実ファイルから計算)
+作成: 2026-12-04T07:56:40+00:00(`python -m src.collect.drivers.summary` で再生成。数字はすべて data/drivers/ の実ファイルから計算)
 
 ## 市況(Yahoo chart API)
 
