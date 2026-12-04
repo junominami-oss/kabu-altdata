@@ -55,6 +55,7 @@
 1. `python -m src.games.update`(ゲーム売上順位 App Store / Google Play)
 2. `python -m src.frontier.appmeter`(アプリ評価件数メーター)
    続けて `python -m src.frontier.inventory`(M5 在庫メーター: ネクステージ掲載台数、トレファクの日次入荷・値下げ点数)と `python -m src.frontier.listings`(M4 掲載件数: ココナラ)。計16リクエスト・約2分。403等で止まったサイトは再実行しない。失敗の理由は各 `snapshots/frontier/<meter>/log.txt` と CSV の note 列に残る(可否と規約の原文は docs/frontier.md 1-4)。
+   最後に `python -m src.frontier.daily_report`(reports/frontier-daily.md を作り直す。取得なし)。トレファクの月次が出たら `snapshots/frontier/inventory/trefac_monthly_disclosed.csv` に1行足して `python -m src.frontier.trefac_report`。
 3. `python3 -m src.collect.tdnet && python3 -m src.research.classify_events`
 4. `python3 -m src.collect.tdnet_docs --kind revision --days 45 && python3 -m src.collect.tdnet_docs --kind tanshin --days 45`(約40日で消える)
 5. `python -m src.frontier.textmeter`(決算短信の本文メーター。4の後)
