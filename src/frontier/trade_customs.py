@@ -54,10 +54,12 @@ def to_long(content: bytes) -> pd.DataFrame:
     d.columns = [c.strip() for c in d.columns]
     d["HS"] = d["HS"].str.strip("'")
     parts = []
-    for i, m in enumerate(MONTHS, 1):
-        if f"Value-{m}" not in d.columns:
-            continue
-        p = d[["Year", "Custom", "HS", "Country", "Unit1", "Unit2", f"Quantity1-{m}", f"Quantity2-{m}", f"Value-{m}"]].copy()
+    cols = list(d.columns)  # 月の列名は年により表記ゆれ(Apr/Apl)があるので位置で読む: 10列目から 3列×12か月
+    assert len(cols) == 46 and cols[9] == "Value-Year", cols
+    for i in range(1, 13):
+        q1, q2, v = cols[7 + 3 * i], cols[8 + 3 * i], cols[9 + 3 * i]
+        assert q1.startswith("Quantity1-") and v.startswith("Value-"), (q1, v)
+        p = d[["Year", "Custom", "HS", "Country", "Unit1", "Unit2", q1, q2, v]].copy()
         p.columns = ["year", "custom", "code", "country", "unit1", "unit2", "qty1", "qty2", "value_kyen"]
         p = p[(p.value_kyen != 0) | (p.qty1 != 0) | (p.qty2 != 0)]
         p["ym"] = p["year"] * 100 + i
@@ -103,10 +105,30 @@ def collect(flow: str, y0: int, y1: int) -> None:
             log("trade_customs", f"{flow} {y}: {len(files)} ファイル, {len(df):,} 行, 合計 {df.value_kyen.sum()/1e9:.3f} 兆円")
 
 
+def rebuild(flow: str) -> None:
+    """raw から long を作り直す(通信なし)。"""
+    man = pd.read_csv(MANIFEST, dtype=str)
+    upd = dict(zip(man["stat_inf_id"], man["estat_updated"]))
+    for yd in sorted((OUT / "raw" / flow).iterdir()):
+        frames = []
+        for f in sorted(yd.glob("*.gz")):
+            lf = to_long(gzip.decompress(f.read_bytes()))
+            lf["estat_updated"] = upd.get(f.name.split("_")[0], "")
+            frames.append(lf)
+        df = pd.concat(frames, ignore_index=True)
+        df.insert(0, "flow", flow)
+        df.to_parquet(OUT / "long" / f"{flow}_{yd.name}.parquet", index=False)
+        print(yd.name, len(frames), f"{df.value_kyen.sum()/1e9:.3f} 兆円", flush=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--flow", default="exp")
     ap.add_argument("--from-year", type=int, default=2009)
     ap.add_argument("--to-year", type=int, default=2100)
+    ap.add_argument("--rebuild", action="store_true")
     a = ap.parse_args()
+    if a.rebuild:
+        rebuild(a.flow)
+        raise SystemExit
     collect(a.flow, a.from_year, a.to_year)
