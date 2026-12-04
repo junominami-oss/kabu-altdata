@@ -25,6 +25,7 @@
 | 処理 | PID | ログ | 状態 | 再開コマンド |
 |---|---|---|---|---|
 | 決算短信 XBRL の取得(保存期限内の約40日分、3,102ファイル) | 3193 | `logs/tdnet_docs_tanshin.log` | 1,000/3,102 まで進行。残り約50分の見込み | `nohup python3 -m src.collect.tdnet_docs --kind tanshin --days 45 >> logs/tdnet_docs_tanshin.log 2>&1 &` |
+| J-Quants 取得(決算サマリー→銘柄一覧→日足、2024-09-11〜2026-09-11) | 975(再起動で変わる) | `logs/jquants.log` | 2026-12-04 15:58 JST 開始。約2.5秒/リクエスト、429 なし | `nohup python3 -m src.collect.jquants --what fins,master,bars >> logs/jquants.log 2>&1 &`(取得済みの日は飛ばす) |
 
 - 完了済み(もう動いていない): `tdnet.py`(一覧の全期間)、`prices.py`(全銘柄)、`tdnet_docs.py --kind revision`。
 - どの収集も取得済みを飛ばすので、同じコマンドをもう一度流せば続きから再開する。403/429 が出たら自分で止まる(再試行しない)。
