@@ -1,7 +1,7 @@
 """customs-scan v2: 学習期間だけで (会社, 官署×品目, lag) の対応を総当たりで探し、時間ずらしの並べ替えで偶然を見積もる。
 
 出力: data/frontier/customs_scan/{pairs_real.parquet, pairs_placebo.parquet, discover_summary.json}
-使い方: python -m src.frontier.customs_scan_discover [--dominant](--dominant は追加仕様の集合B)
+使い方: python -m src.frontier.customs_scan_discover [--dominant] [--ext](無印=集合A、--dominant=B、--ext=C、両方=D)
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from .customs_scan_lib import LEARN_END, OUT, Series, common_factor, mi, quarters, sector_table, universe
+from .customs_scan_lib import CONF_END, LEARN_END, OUT, Series, common_factor, mi, quarters, sector_table, universe
 
 THETAS = [0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90]
 MINQ, HALF_MIN, RAW_MIN, MAXS = 12, 0.3, 0.5, 3
@@ -62,11 +62,15 @@ def pick(df: pd.DataFrame, grp: np.ndarray, C: int) -> pd.DataFrame:
     return df.loc[keep]
 
 
-def main(dom: float | None = None) -> None:
-    sfx = "" if dom is None else "_B"
-    S = Series()
+def main(dom: float | None = None, ext: bool = False) -> None:
+    """ext=False: 学習期間(集合A/B)。ext=True: 学習+確認期間で探す(集合C/D。最終期間だけが未使用)。"""
+    global MINQ
+    sfx = {(False, False): "", (True, False): "_B", (False, True): "_C", (True, True): "_D"}[(dom is not None, ext)]
+    S = Series(202409, 3) if ext else Series()
+    train_end, split = (CONF_END, 202103) if ext else (LEARN_END, 201912)
+    MINQ = 20 if ext else 12
     x = S.yoy_full()
-    w0, w1 = mi(201701), mi(202109)
+    w0, w1 = S.w0, S.w1
     val = S.M[w0:w1 + 1].sum(0)
     share = val / pd.Series(val).groupby(S.hs).transform("sum").values   # その官署が全国の当該品目に占める割合(学習窓)
     dom_ok = np.ones(len(S.keys), bool) if dom is None else share >= dom
@@ -76,7 +80,7 @@ def main(dom: float | None = None) -> None:
     uni = universe()
     sec = sector_table()
     cf = common_factor(q, uni.Code)
-    ql = q[(q.ts <= LEARN_END) & q.g.notna() & q.Code.isin(set(uni.Code))].copy()
+    ql = q[(q.ts <= train_end) & q.g.notna() & q.Code.isin(set(uni.Code))].copy()
     ql["gs"] = ql.g - ql.ymend.map(cf)
     s33 = dict(zip(uni.Code, uni.S33))
     real, plac, mism = [], [], []
@@ -95,7 +99,7 @@ def main(dom: float | None = None) -> None:
                 continue
         g, gs = d.g.values, d.gs.values
         n = len(d)
-        h1 = d.ymend.values <= 201912
+        h1 = d.ymend.values <= split
         if h1.sum() < 4 or (~h1).sum() < 4:
             continue
         ratio = S.s3[t].sum(0) * 1000 / d.q_sales.sum()
@@ -167,4 +171,4 @@ def main(dom: float | None = None) -> None:
 
 if __name__ == "__main__":
     import sys
-    main(0.4 if "--dominant" in sys.argv else None)
+    main(0.4 if "--dominant" in sys.argv else None, "--ext" in sys.argv)

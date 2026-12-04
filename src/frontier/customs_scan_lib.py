@@ -30,15 +30,16 @@ def period_of(ts) -> str:
 class Series:
     """候補系列の月次行列 M[月, 系列](千円)。keys = 'custom|hs'。"""
 
-    def __init__(self) -> None:
+    def __init__(self, w1ym: int = 202109, maxzero: int = 2) -> None:
         s = pd.read_parquet(OUT / "series_long.parquet")
         s["m"] = mi(s.ym.values)
         self.T = int(s.m.max()) + 1
-        w0, w1 = mi(201701), mi(202109)
+        w0, w1 = mi(201701), mi(w1ym)
+        self.w0, self.w1 = w0, w1
         win = s[(s.m >= w0) & (s.m <= w1) & (s.value_kyen > 0)]
         st = win.groupby(["custom", "hs"]).value_kyen.agg(["size", "sum"])
         nmon = w1 - w0 + 1
-        ok = st[(st["size"] >= nmon - 2) & (st["sum"] / nmon * 12 >= 100_000)].index
+        ok = st[(st["size"] >= nmon - maxzero) & (st["sum"] / nmon * 12 >= 100_000)].index
         s = s.set_index(["custom", "hs"]).loc[ok].reset_index()
         s["key"] = s.custom + "|" + s.hs
         self.keys = np.array(sorted(s.key.unique()))
