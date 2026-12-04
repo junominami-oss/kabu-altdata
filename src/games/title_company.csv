@@ -3,10 +3,12 @@ appstore,658511662,モンスターストライク,"XFLAG, Inc.",6,2121,MIXI,self
 appstore,1298368256,コトダマン-共闘ことばRPG,"XFLAG, Inc.",,2121,MIXI,self,high,publisher,XFLAG は MIXI のゲームブランド
 googleplay,jp.co.mixi.monsterstrike,モンスターストライク,"XFLAG, Inc.",5,2121,MIXI,self,high,publisher,XFLAG は MIXI のゲームブランド
 googleplay,com.sega.Kotodaman,コトダマン ‐ 共闘ことばRPG,"XFLAG, Inc.",,2121,MIXI,self,high,publisher,XFLAG は MIXI のゲームブランド
-appstore,985100673,逆転オセロニア,"DeNA Co., Ltd.",128,2432,ディー・エヌ・エー,self,high,publisher,
+appstore,6479970832,Pokémon TCG Pocket,The Pokemon Company,24,2432,ディー・エヌ・エー,dev,medium,title,株式会社ポケモン配信、クリーチャーズと DeNA が開発。DeNA のゲーム利益への寄与が大きい
+appstore,985100673,逆転オセロニア,"DeNA Co., Ltd.",122,2432,ディー・エヌ・エー,self,high,publisher,
 appstore,1442061397,Pokémon Masters EX,"DeNA Co., Ltd.",155,2432,ディー・エヌ・エー,self,high,publisher,
 appstore,6476597728,EDGE POKER (エッジポーカー),"DeNA Co., Ltd.",,2432,ディー・エヌ・エー,self,high,publisher,
 appstore,866037912,FINAL FANTASY Record Keeper,"DeNA Co., Ltd.",,2432,ディー・エヌ・エー,self,high,publisher,
+googleplay,jp.pokemon.pokemontcgp,Pokémon TCG Pocket,The Pokémon Company,49,2432,ディー・エヌ・エー,dev,medium,title,株式会社ポケモン配信、クリーチャーズと DeNA が開発。DeNA のゲーム利益への寄与が大きい
 googleplay,jp.mbga.a12016007.lite,グランブルーファンタジー,mobage,75,2432,ディー・エヌ・エー,self,high,publisher,
 googleplay,com.dena.a12026418,Pokémon Masters EX,"DeNA Co., Ltd.",101,2432,ディー・エヌ・エー,self,high,publisher,
 googleplay,jp.mbga.a12007002.lite,100万人の信長の野望,mobage,,2432,ディー・エヌ・エー,self,high,publisher,
@@ -16,24 +18,29 @@ googleplay,com.dena.a12020519,逆転オセロニア,"DeNA Co., Ltd.",,2432,デ�
 appstore,1576831351,ヘブンバーンズレッド,"WFS, Inc.",70,3632,グリーHD,self,high,publisher+title,WFS×Key。グリーのゲーム事業の柱
 appstore,1160578459,アナザーエデン 時空を超える猫,"WFS, Inc.",71,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
 appstore,6754311241,無職転生 〜異世界行ったら本気だす〜 【クロエコ】,"GREE Entertainment, inc.",166,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
-appstore,1497263321,Idle 9 Months,Green Panda Games,,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
 appstore,1445659407,ハコニワ (haconiwa),"GREE, Inc.",,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
 appstore,446748892,探検ドリランド by GREE(グリー),"GREE, Inc.",,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
 appstore,465588102,釣りスタ,"GREE, Inc.",,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
 googleplay,com.heavenburnsred,ヘブンバーンズレッド,"WFS, Inc.",42,3632,グリーHD,self,high,publisher+title,WFS×Key。グリーのゲーム事業の柱
-googleplay,net.wrightflyer.anothereden,アナザーエデン 時空を超える猫,"WFS, Inc.",114,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
+googleplay,net.wrightflyer.anothereden,アナザーエデン 時空を超える猫,"WFS, Inc.",111,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
 googleplay,jp.gree_ent.mushoku,無職転生〜異世界行ったら本気だす〜クロニクル・オブ・エコーズ,"GREE Entertainment, Inc.",141,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
 googleplay,jp.gree.android.pf.greeapp97v2,ハコニワ for Android,"GREE, Inc.",,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
 googleplay,jp.gree.android.pf.greeapp98,探検ドリランド【カードバトルRPGゲーム】GREE(グリー),"GREE, Inc.",,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
 googleplay,jp.gree.android.pf.greeapp112,海賊王国コロンブス[海賊カードバトル] GREE(グリー),"GREE, Inc.",,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
 googleplay,jp.gree.android.pf.greeapp95,踊り子クリノッペ【ペット着せ替え育成ゲーム】GREE/グリー,"GREE, Inc.",,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
 googleplay,jp.gree.android.pf.greeapp96,釣りスタ,"GREE, Inc.",,3632,グリーHD,self,high,publisher,WFS・ポケラボ・GREE Entertainment は子会社
+appstore,6757841977,三國志 戦棋版,Qookka Entertainment Limited,31,3635,コーエーテクモHD,ip,medium,title,コーエーテクモのIP許諾・監修(配信は Qookka)。許諾料収入のみ
 appstore,1672017627,信長の野望 出陣,"KOEI TECMO GAMES CO., LTD.",36,3635,コーエーテクモHD,self,high,publisher,
 appstore,1619722298,信長の野望 覇道,"KOEI TECMO GAMES CO., LTD.",54,3635,コーエーテクモHD,self,high,publisher,
+appstore,6739554561,信長の野望 真戦,Qookka Entertainment Limited,79,3635,コーエーテクモHD,ip,medium,title,コーエーテクモのIP許諾・監修(配信は Qookka)。許諾料収入のみ
 appstore,1481318779,三國志 覇道,"KOEI TECMO GAMES CO., LTD.",85,3635,コーエーテクモHD,self,high,publisher,
+appstore,1524742294,三國志 真戦,Qookka Entertainment Limited,129,3635,コーエーテクモHD,ip,medium,title,コーエーテクモのIP許諾・監修(配信は Qookka)。許諾料収入のみ
 appstore,6745584650,遙かなる時空の中で 龍宮の神子,"KOEI TECMO GAMES CO., LTD.",,3635,コーエーテクモHD,self,high,publisher,
 googleplay,jp.co.koeitecmo.Power,信長の野望 覇道,"KOEI TECMO GAMES CO., LTD.",40,3635,コーエーテクモHD,self,high,publisher,
-googleplay,jp.co.koeitecmo.nobunaga.shutsujin,信長の野望 出陣,"KOEI TECMO GAMES CO., LTD.",84,3635,コーエーテクモHD,self,high,publisher,
+googleplay,com.qookkagames.xczyw.gp.jp,信長の野望 真戦,QOOKKA GAMES,64,3635,コーエーテクモHD,ip,medium,title,コーエーテクモのIP許諾・監修(配信は Qookka)。許諾料収入のみ
+googleplay,com.qookkagames.sgzzqb.gp.jp,三國志 戦棋版,QOOKKA GAMES,74,3635,コーエーテクモHD,ip,medium,title,コーエーテクモのIP許諾・監修(配信は Qookka)。許諾料収入のみ
+googleplay,jp.co.koeitecmo.nobunaga.shutsujin,信長の野望 出陣,"KOEI TECMO GAMES CO., LTD.",80,3635,コーエーテクモHD,self,high,publisher,
+googleplay,com.qookkagame.sgzzlb.gp.jp,三國志 真戦,QOOKKA GAMES,82,3635,コーエーテクモHD,ip,medium,title,コーエーテクモのIP許諾・監修(配信は Qookka)。許諾料収入のみ
 googleplay,jp.co.koeitecmo.Might,三國志 覇道,"KOEI TECMO GAMES CO., LTD.",96,3635,コーエーテクモHD,self,high,publisher,
 googleplay,jp.co.koeitecmo.ryugu,遙かなる時空の中で 龍宮の神子,"KOEI TECMO GAMES CO., LTD.",140,3635,コーエーテクモHD,self,high,publisher,
 appstore,1018690718,六本木サディスティックナイト,Voltage inc.,,3639,ボルテージ,self,high,publisher,
@@ -53,7 +60,7 @@ appstore,6758648051,僕のヒーローアカデミアUNITED SURVIVAL,KLab Inc.,,
 googleplay,com.klab.bleach,BLEACH Brave Souls アニメゲーム,KLab,,3656,KLab,self,high,publisher+title,KLab の売上の柱の1つ
 googleplay,jp.klab.captain283,キャプテン翼 ～たたかえドリームチーム～ サッカーゲーム,KLab,,3656,KLab,self,high,publisher+title,KLab の売上の柱の1つ
 googleplay,com.klab.heroaca.united.survival,僕のヒーローアカデミアUNITED SURVIVAL,KLab,,3656,KLab,self,high,publisher,
-appstore,6775403879,マビノギモバイル,"NEXON Co., Ltd.",62,3659,ネクソン,self,high,publisher,売上の大半は韓国・中国のPC/モバイル。日本のアプリ順位では効かない
+appstore,6775403879,マビノギモバイル,"NEXON Co., Ltd.",61,3659,ネクソン,self,high,publisher,売上の大半は韓国・中国のPC/モバイル。日本のアプリ順位では効かない
 appstore,1515877221,ブルーアーカイブ,"Yostar, Inc.",117,3659,ネクソン,affil,medium,title,開発は子会社 NEXON Games(韓国上場)。日本配信は Yostar
 appstore,6471948968,HIT : The World-MMORPGオンラインMMO,NEXON Company,,3659,ネクソン,self,high,publisher,売上の大半は韓国・中国のPC/モバイル。日本のアプリ順位では効かない
 appstore,1434519042,メイプルストーリーＭ,NEXON Company,,3659,ネクソン,self,high,publisher,売上の大半は韓国・中国のPC/モバイル。日本のアプリ順位では効かない
@@ -137,11 +144,14 @@ googleplay,jp.gungho.pad,パズル＆ドラゴンズ,"GungHo Online Entertainmen
 googleplay,jp.gungho.rox,ラグナロクX,"GungHo Online Entertainment, Inc.",185,3765,ガンホー・オンライン・エンターテイメント,self,high,publisher+title,子会社 Gravity(NASDAQ)のIP。日本配信が別会社のこともある
 googleplay,jp.gungho.bm,サモンズボード,"GungHo Online Entertainment, Inc.",,3765,ガンホー・オンライン・エンターテイメント,self,high,publisher,
 googleplay,jp.gungho.ragnarokm,ラグナロク マスターズ (ラグマス) -本格MMORPG-,"GungHo Online Entertainment, Inc.",,3765,ガンホー・オンライン・エンターテイメント,self,high,publisher+title,子会社 Gravity(NASDAQ)のIP。日本配信が別会社のこともある
+googleplay,com.gravityga.heroinecollection,女子プロゴルフ ヒロインコレクション,"GRAVITY GAME ARISE Co., Ltd.",,3765,ガンホー・オンライン・エンターテイメント,affil,medium,publisher,子会社 Gravity(NASDAQ上場)の日本法人
 appstore,1663423521,Wizardry Variants Daphne,"Drecom Co., Ltd.",86,3793,ドリコム,self,high,publisher+title,自社配信。ドリコムの利益を左右
+appstore,824116884,ONE PIECE トレジャークルーズ,Bandai Namco Entertainment Inc.,121,3793,ドリコム,dev,medium,title,バンダイナムコ配信、ドリコム開発・運営
 appstore,1154005499,ダービースタリオン マスターズ　競馬ゲーム,"Drecom Co., Ltd.",,3793,ドリコム,self,high,publisher+title,
 appstore,6740453194,ディズニー ステップ ミッキーに会えるお散歩アプリ,"Drecom Co., Ltd.",,3793,ドリコム,self,high,publisher,
 appstore,1410021916,魔界戦記ディスガイアRPG ～最凶魔王決定戦！～,"Drecom Co., Ltd.",,3793,ドリコム,self,high,publisher,
-googleplay,jp.co.drecom.wizardry.daphne,Wizardry Variants Daphne,株式会社ドリコム,69,3793,ドリコム,self,high,publisher+title,自社配信。ドリコムの利益を左右
+googleplay,jp.co.drecom.wizardry.daphne,Wizardry Variants Daphne,株式会社ドリコム,68,3793,ドリコム,self,high,publisher+title,自社配信。ドリコムの利益を左右
+googleplay,com.namcobandaigames.spmoja010,ONE PIECE トレジャークルーズ,Bandai Namco Entertainment Inc.,144,3793,ドリコム,dev,medium,title,バンダイナムコ配信、ドリコム開発・運営
 googleplay,jp.co.drecom.dabimas,ダービースタリオン マスターズ [競馬ゲーム],株式会社ドリコム,,3793,ドリコム,self,high,publisher+title,
 googleplay,jp.step_official,ディズニー ステップ（Disney STEP）,株式会社ドリコム,,3793,ドリコム,self,high,publisher,
 googleplay,com.disgaearpg.forwardworks,魔界戦記ディスガイアRPG ～最凶魔王決定戦！～,株式会社ドリコム,,3793,ドリコム,self,high,publisher,
@@ -162,8 +172,8 @@ googleplay,com.square_enix.android_googleplay.dqtactj,ドラゴンクエスト�
 googleplay,com.aiming.shadow.garden.mog,陰の実力者になりたくて！マスターオブガーデン,Aiming Inc.,163,3911,Aiming,self,high,publisher+title,
 googleplay,com.aiming.riristage,2.5次元の誘惑 天使たちのステージ（リリステ）,Aiming Inc.,,3911,Aiming,self,high,publisher,
 googleplay,com.aiming.neuesaga,銀河英雄伝説 Die Neue Saga,Aiming Inc.,,3911,Aiming,self,high,publisher,
-appstore,934745962,駅メモ！ - ステーションメモリーズ！-,"g1dash, Inc.",186,3912,モバイルファクトリー,self,high,title,売上の大半(依存度 高)。ただしブラウザ版・位置情報課金もある
-googleplay,jp.mfapps.loc.ekimemo,駅メモ！ - ステーションメモリーズ！- 鉄道位置ゲーム,"G1dash, Inc.",90,3912,モバイルファクトリー,self,high,title,売上の大半(依存度 高)。ただしブラウザ版・位置情報課金もある
+appstore,934745962,駅メモ！ - ステーションメモリーズ！-,"g1dash, Inc.",175,3912,モバイルファクトリー,self,high,title,売上の大半(依存度 高)。ただしブラウザ版・位置情報課金もある
+googleplay,jp.mfapps.loc.ekimemo,駅メモ！ - ステーションメモリーズ！- 鉄道位置ゲーム,"G1dash, Inc.",89,3912,モバイルファクトリー,self,high,title,売上の大半(依存度 高)。ただしブラウザ版・位置情報課金もある
 appstore,1203103680,モバプロ2 レジェンド,Mynet Games Inc.,,3928,マイネット,self,medium,publisher,他社タイトルの運営移管が主
 appstore,533712150,レジェンド オブ モンスターズ -超美麗カードバトルRPG,Mynet Games Inc.,,3928,マイネット,self,medium,publisher,他社タイトルの運営移管が主
 appstore,863008364,刻のイシュタリア -美少女育成 x カードゲームRPG,Mynet Games Inc.,,3928,マイネット,self,medium,publisher,他社タイトルの運営移管が主
@@ -200,8 +210,8 @@ googleplay,jp.wonderplanet.CrashFever,クラッシュフィーバー　パズル
 appstore,598846698,どうぶつしょうぎウォーズ,HEROZ,,4382,HEROZ,self,high,publisher,
 appstore,496801169,将棋ウォーズ,HEROZ,,4382,HEROZ,self,high,publisher+title,
 googleplay,jp.heroz.android.shogiwars,将棋ウォーズ,"HEROZ, Inc.",,4382,HEROZ,self,high,publisher+title,
-appstore,1611490041,メメントモリ,"Bank of Innovation, Inc",81,4393,バンク・オブ・イノベーション,self,high,publisher+title,売上の大半(依存度 極めて高)
-googleplay,jp.boi.mementomori.android,メメントモリ,"Bank of Innovation, Inc.",55,4393,バンク・オブ・イノベーション,self,high,publisher+title,売上の大半(依存度 極めて高)
+appstore,1611490041,メメントモリ,"Bank of Innovation, Inc",75,4393,バンク・オブ・イノベーション,self,high,publisher+title,売上の大半(依存度 極めて高)
+googleplay,jp.boi.mementomori.android,メメントモリ,"Bank of Innovation, Inc.",54,4393,バンク・オブ・イノベーション,self,high,publisher+title,売上の大半(依存度 極めて高)
 appstore,1276081078,すみすみ すみっコぐらしやリラックマが登場するパズルゲーム,"Imagineer Co.,Ltd.",,4644,イマジニア,self,high,publisher,
 appstore,1074251093,すみっコぐらし 〜パズルをするんです〜,"Imagineer Co.,Ltd.",,4644,イマジニア,self,high,publisher,
 appstore,1506114382,すみっコぐらし　農園つくるんです　農場ファーム,"Imagineer Co.,Ltd.",,4644,イマジニア,self,high,publisher,
@@ -214,12 +224,12 @@ googleplay,jp.co.imagineer.sumikkogurashi.farm,すみっコぐらし　農園つ
 googleplay,jp.co.imagineer.medarots,メダロットS  -ロボットバトル-,"Imagineer Co.,Ltd.",,4644,イマジニア,self,high,publisher+title,
 googleplay,jp.co.imagineer.medarotsurvivors,メダロットサバイバー ロボットアクションゲーム,"Imagineer Co.,Ltd.",,4644,イマジニア,self,high,publisher,
 googleplay,jp.co.imagineer.rilakkuma.farm,リラックマ農園  ゆるっとだららんファーム 可愛いゲーム,"Imagineer Co.,Ltd.",,4644,イマジニア,self,high,publisher,
-appstore,724594093,LINE：ディズニー ツムツム,LINE Corporation,14,4689,LINEヤフー,self,high,publisher+title,会社全体に対するゲーム比率は小さい
+appstore,724594093,LINE：ディズニー ツムツム,LINE Corporation,13,4689,LINEヤフー,self,high,publisher+title,会社全体に対するゲーム比率は小さい
 appstore,888615473,LINE ポコポコ：3マッチパズルゲーム,LINE Corporation,44,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 appstore,767265270,LINE レンジャー×アニメ『僕のヒーローアカデミア』コラボ,LINE Corporation,147,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 appstore,878506376,LINE POP2 - 簡単マッチ3パズルゲーム,LINE Corporation,162,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
+appstore,895761422,LINE バブル2 - シューティングパズル,LINE Corporation,198,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 appstore,6502433935,LINE おまかせレンジャー 放置育成RPG,LINE Corporation,,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
-appstore,895761422,LINE バブル2 - シューティングパズル,LINE Corporation,,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 appstore,576696056,LINE バブル：人気のバブルパズル,LINE Corporation,,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 appstore,798519009,LINE パズル タンタン,LINE Corporation,,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 appstore,949344041,LINE ブラウンファーム,LINE Corporation,,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
@@ -231,7 +241,7 @@ appstore,1606316865,LINE：モンスターファーム,LINE Corporation,,4689,LI
 googleplay,com.linecorp.LGTMTM,LINE：ディズニー ツムツム,LINE (LY Corporation),14,4689,LINEヤフー,self,high,publisher+title,会社全体に対するゲーム比率は小さい
 googleplay,com.linecorp.LGPKPK,LINE ポコポコ：3マッチパズルゲーム,LINE (LY Corporation),29,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 googleplay,com.linecorp.LGLP2,LINE POP2 - 簡単マッチ3パズルゲーム,LINE (LY Corporation),127,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
-googleplay,com.linecorp.LGRGS,LINE レンジャー×アニメ『僕のヒーローアカデミア』コラボ,LINE (LY Corporation),165,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
+googleplay,com.linecorp.LGRGS,LINE レンジャー×アニメ『僕のヒーローアカデミア』コラボ,LINE (LY Corporation),164,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 googleplay,com.linecorp.LGBB2,LINE バブル2 - シューティングパズル,LINE (LY Corporation),193,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 googleplay,com.linecorp.LGCHEF,LINE シェフ かわいいクッキングゲームでレストラン経営！,LINE (LY Corporation),,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 googleplay,jp.naver.SJLGBUBBLE,LINE バブル,LINE (LY Corporation),,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
@@ -242,14 +252,14 @@ googleplay,com.linecorp.LGPJCOIN,LINE マジックコイン ‐ ブラウンと�
 googleplay,com.linecorp.LGMGMG,LINE マジマジ：爽快魔法マージパズル,LINE (LY Corporation),,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 googleplay,com.linecorp.LGNMSM,LINE マッチフライト(マチフラ) ：3マッチ旅パズル,LINE (LY Corporation),,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
 googleplay,com.linecorp.LGMF,LINE：モンスターファーム,LINE (LY Corporation),,4689,LINEヤフー,self,high,publisher,会社全体に対するゲーム比率は小さい
-appstore,1551798277,呪術廻戦 ファントムパレード,Sumzap Inc.,21,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
+appstore,1551798277,呪術廻戦 ファントムパレード,Sumzap Inc.,20,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
 appstore,1325457827,ウマ娘 プリティーダービー,"Cygames, Inc.",32,4751,サイバーエージェント,self,medium,publisher+title,Cygames。サイバーエージェントのゲーム事業の柱
 appstore,6756641135,ホロライブドリームス,"QualiArts, Inc.",43,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
-appstore,6446659989,学園アイドルマスター,Bandai Namco Entertainment Inc.,56,4751,サイバーエージェント,dev,medium,title,バンダイナムコ配信、QualiArts 開発
-appstore,852882903,グランブルーファンタジー,"Cygames, Inc.",90,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
+appstore,6446659989,学園アイドルマスター,Bandai Namco Entertainment Inc.,55,4751,サイバーエージェント,dev,medium,title,バンダイナムコ配信、QualiArts 開発
+appstore,852882903,グランブルーファンタジー,"Cygames, Inc.",90,4751,サイバーエージェント,self,medium,publisher+title,Cygames。配信名義が mobage(DeNA)の版がある
 appstore,1489932710,プロジェクトセカイ カラフルステージ！ feat. 初音ミク,SEGA CORPORATION,98,4751,サイバーエージェント,dev,medium,title,セガ配信、Colorful Palette(サイバーエージェント子会社)と共同
 appstore,6596745408,ちいかわぽけっと,Applibot Inc.,105,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
-appstore,6472019540,Shadowverse: Worlds Beyond,"Cygames, Inc.",138,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
+appstore,6472019540,Shadowverse: Worlds Beyond,"Cygames, Inc.",136,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
 appstore,865817969,ポコロンダンジョンズ,"Grenge, Inc.",146,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
 appstore,1535925293,IDOLY PRIDE アイドリープライド,"QualiArts, Inc.",,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
 appstore,570930454,ガールフレンド（仮）,"CyberAgent, Inc.",,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
@@ -261,11 +271,12 @@ googleplay,jp.co.cygames.umamusume,ウマ娘 プリティーダービー,"Cygame
 googleplay,game.qualiarts.hololive.dreams.jp,ホロライブドリームス,"QualiArts, Inc.",19,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
 googleplay,com.bandainamcoent.idolmaster_gakuen,学園アイドルマスター,Bandai Namco Entertainment Inc.,23,4751,サイバーエージェント,dev,medium,title,バンダイナムコ配信、QualiArts 開発
 googleplay,jp.co.sumzap.pj0014,呪術廻戦 ファントムパレード（ファンパレ）,"Sumzap, Inc.",30,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
-googleplay,com.sega.pjsekai,プロジェクトセカイ カラフルステージ！ feat. 初音ミク,SEGA CORPORATION,46,4751,サイバーエージェント,dev,medium,title,セガ配信、Colorful Palette(サイバーエージェント子会社)と共同
+googleplay,com.sega.pjsekai,プロジェクトセカイ カラフルステージ！ feat. 初音ミク,SEGA CORPORATION,45,4751,サイバーエージェント,dev,medium,title,セガ配信、Colorful Palette(サイバーエージェント子会社)と共同
+googleplay,jp.mbga.a12016007.lite,グランブルーファンタジー,mobage,75,4751,サイバーエージェント,self,medium,title,Cygames。配信名義が mobage(DeNA)の版がある
 googleplay,jp.co.cygames.princessconnectredive,プリンセスコネクト！Re:Dive,"Cygames, Inc.",109,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
 googleplay,jp.co.applibot.chiikawapocket,ちいかわぽけっと,"Applibot, Inc.",125,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
 googleplay,jp.co.cygames.ShadowverseWorldsBeyond,Shadowverse: Worlds Beyond,"Cygames, Inc.",166,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
-googleplay,jp.grenge.pocolondungeons,ポコロンダンジョンズ,"Grenge,inc",173,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
+googleplay,jp.grenge.pocolondungeons,ポコロンダンジョンズ,"Grenge,inc",171,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
 googleplay,jp.ameba.vcard,ガールフレンド(仮) 豪華声優による耳で萌える学園恋愛ゲーム,CyberAgent Inc.,,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
 googleplay,jp.co.applibot.HelloKittyMerchMatch,ハローキティ マーチマッチ,"Applibot, Inc.",,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
 googleplay,jp.co.cyberagent.pigglife,ピグライフ 〜ふしぎな街の素敵なお庭〜,CyberAgent Inc.,,4751,サイバーエージェント,self,medium,publisher,いずれもサイバーエージェントの子会社(Cygames は連結子会社。グレンジは記憶ベース)
@@ -274,16 +285,28 @@ appstore,6762111285,ホロライブ麻雀 -ホロじゃん-,Aiming Inc.,26,5253,
 appstore,6756641135,ホロライブドリームス,"QualiArts, Inc.",43,5253,カバー,ip,medium,title,ホロライブIPの許諾。カバーの売上は配信・物販が主で、アプリの寄与は許諾料のみ
 googleplay,com.aiming.hololive.mahjong,ホロライブ麻雀 -ホロじゃん-,Aiming Inc.,17,5253,カバー,ip,medium,title,ホロライブIPの許諾。カバーの売上は配信・物販が主で、アプリの寄与は許諾料のみ
 googleplay,game.qualiarts.hololive.dreams.jp,ホロライブドリームス,"QualiArts, Inc.",19,5253,カバー,ip,medium,title,ホロライブIPの許諾。カバーの売上は配信・物販が主で、アプリの寄与は許諾料のみ
+appstore,806064177,SLOTバジリスク～甲賀忍法帖～絆,Universal Entertainment Corporation,,6425,ユニバーサルエンターテインメント,self,medium,publisher,遊技機アプリ。会社全体では遊技機・カジノが主で、アプリ順位では効かない
+appstore,1498866345,SLOTバジリスク～甲賀忍法帖～絆2,Universal Entertainment Corporation,,6425,ユニバーサルエンターテインメント,self,medium,publisher,遊技機アプリ。会社全体では遊技機・カジノが主で、アプリ順位では効かない
+appstore,6745775315,アレックス ブライト,Universal Entertainment Corporation,,6425,ユニバーサルエンターテインメント,self,medium,publisher,遊技機アプリ。会社全体では遊技機・カジノが主で、アプリ順位では効かない
+appstore,6758697788,スマスロ サンダーV,Universal Entertainment Corporation,,6425,ユニバーサルエンターテインメント,self,medium,publisher,遊技機アプリ。会社全体では遊技機・カジノが主で、アプリ順位では効かない
+appstore,6756911494,スマスロ ハナビ,Universal Entertainment Corporation,,6425,ユニバーサルエンターテインメント,self,medium,publisher,遊技機アプリ。会社全体では遊技機・カジノが主で、アプリ順位では効かない
+appstore,6752765295,スマスロ マギアレコード 魔法少女まどかマギカ外伝,Universal Entertainment Corporation,,6425,ユニバーサルエンターテインメント,self,medium,publisher,遊技機アプリ。会社全体では遊技機・カジノが主で、アプリ順位では効かない
+appstore,943336534,ミリオンゴッド－神々の凱旋－,Universal Entertainment Corporation,,6425,ユニバーサルエンターテインメント,self,medium,publisher,遊技機アプリ。会社全体では遊技機・カジノが主で、アプリ順位では効かない
+appstore,6504746803,沖ドキ！BLACK,Universal Entertainment Corporation,,6425,ユニバーサルエンターテインメント,self,medium,publisher,遊技機アプリ。会社全体では遊技機・カジノが主で、アプリ順位では効かない
+appstore,6741553262,沖ドキ！ゴージャス,Universal Entertainment Corporation,,6425,ユニバーサルエンターテインメント,self,medium,publisher,遊技機アプリ。会社全体では遊技機・カジノが主で、アプリ順位では効かない
+googleplay,com.universal777.magireco,スマスロ マギアレコード 魔法少女まどか☆マギカ外伝,株式会社ユニバーサルエンターテインメント,,6425,ユニバーサルエンターテインメント,self,medium,publisher,遊技機アプリ。会社全体では遊技機・カジノが主で、アプリ順位では効かない
+googleplay,com.universal777.portal,ユニバ王国 for Google Play,株式会社ユニバーサルエンターテインメント,,6425,ユニバーサルエンターテインメント,self,medium,publisher,遊技機アプリ。会社全体では遊技機・カジノが主で、アプリ順位では効かない
 appstore,1489932710,プロジェクトセカイ カラフルステージ！ feat. 初音ミク,SEGA CORPORATION,98,6460,セガサミーHD,self,high,publisher,
 appstore,666206963,セガNET麻雀 MJ,SEGA CORPORATION,107,6460,セガサミーHD,self,high,publisher,
 appstore,6741469353,プロサッカークラブをつくろう！,SEGA CORPORATION,137,6460,セガサミーHD,self,high,publisher,
-appstore,595291824,ぷよぷよ‼クエスト(ぷよクエ)_簡単爽快パズルRPGゲーム,SEGA CORPORATION,169,6460,セガサミーHD,self,high,publisher,
+appstore,595291824,ぷよぷよ‼クエスト(ぷよクエ)_簡単爽快パズルRPGゲーム,SEGA CORPORATION,168,6460,セガサミーHD,self,high,publisher,
 appstore,1545088576,777Real(777リアル) パチンコ･パチスロアプリ,"Sammy Networks Co., Ltd.",170,6460,セガサミーHD,self,high,publisher,
 appstore,1449583884,777TOWN mobile パチスロ・パチンコアプリ,"Sammy Networks Co., Ltd.",,6460,セガサミーHD,self,high,publisher,
 appstore,6502326978,GAPOLI-オンラインゲーセンで貯めたコインでお買い物,"Sammy Networks Co., Ltd.",,6460,セガサミーHD,self,high,publisher,
 appstore,6502942931,P5X ペルソナ５: The Phantom X,SEGA CORPORATION,,6460,セガサミーHD,self,high,publisher,
 appstore,6747157509,P北斗の拳 暴凶星,"Sammy Networks Co., Ltd.",,6460,セガサミーHD,self,high,publisher,
 appstore,6752631932,e東京リベンジャーズ,"Sammy Networks Co., Ltd.",,6460,セガサミーHD,self,high,publisher,
+appstore,1526785271,【ポーカー】ｍHOLD'EM エムホールデム - poker,Sammy Corporation,,6460,セガサミーHD,self,high,publisher,
 appstore,6755099956,スマスロ ゴッドイーターリザレクション,"Sammy Networks Co., Ltd.",,6460,セガサミーHD,self,high,publisher,
 appstore,6758508981,スマスロ 化物語,"Sammy Networks Co., Ltd.",,6460,セガサミーHD,self,high,publisher,
 appstore,6759147233,スマスロ 北斗の拳 転生の章2,"Sammy Networks Co., Ltd.",,6460,セガサミーHD,self,high,publisher,
@@ -300,13 +323,14 @@ appstore,1461449083,北斗の拳 LEGENDS ReVIVE（レジェンズリバイブ）
 appstore,6749658164,銀魂 すまほ ばとるくろにくる,SEGA CORPORATION,,6460,セガサミーHD,self,high,publisher,
 appstore,1316356431,龍が如く ONLINE-抗争RPG、極道達の喧嘩バトル,SEGA CORPORATION,,6460,セガサミーHD,self,high,publisher,
 appstore,1314816647,Ｄ×２ 真･女神転生 リベレーション,SEGA CORPORATION,,6460,セガサミーHD,self,high,publisher,
-googleplay,com.sega.pjsekai,プロジェクトセカイ カラフルステージ！ feat. 初音ミク,SEGA CORPORATION,46,6460,セガサミーHD,self,high,publisher,
+googleplay,com.sega.pjsekai,プロジェクトセカイ カラフルステージ！ feat. 初音ミク,SEGA CORPORATION,45,6460,セガサミーHD,self,high,publisher,
 googleplay,com.sega.persona5.the.phantomx.jp,P5X ペルソナ５: The Phantom X,SEGA CORPORATION,119,6460,セガサミーHD,self,high,publisher,
-googleplay,jp.co.sega.am2.MJMobile,セガNET麻雀 MJ,SEGA CORPORATION,126,6460,セガサミーHD,self,high,publisher,
+googleplay,jp.co.sega.am2.MJMobile,セガNET麻雀 MJ,SEGA CORPORATION,125,6460,セガサミーHD,self,high,publisher,
 googleplay,com.sega.FootballClubChampions,プロサッカークラブをつくろう！,SEGA CORPORATION,138,6460,セガサミーHD,self,high,publisher,
 googleplay,com.sega.PuyoQuest,ぷよぷよ!!クエスト(ぷよクエ) 楽しい！爽快パズルゲーム,SEGA CORPORATION,161,6460,セガサミーHD,self,high,publisher,
 googleplay,com.sega.sakatsukurtw,プロサッカークラブをつくろう！ロード・トゥ・ワールド,SEGA CORPORATION,192,6460,セガサミーHD,self,high,publisher,
 googleplay,jp.sammynet.next.ort.a0001,777Real(スリーセブンリアル)パチンコ･パチスロアプリ,"Sammy Networks Co.,Ltd.",,6460,セガサミーHD,self,high,publisher,
+googleplay,jp.co.sammy.mholdem,【ポーカー】m HOLD’EM(エムホールデム),Sammy Corporation,,6460,セガサミーHD,self,high,publisher,
 googleplay,jp.sammynet.next.gapoli.a0001,オンラインゲーセンで貯めたコインで買い物-GAPOLI,"Sammy Networks Co.,Ltd.",,6460,セガサミーHD,self,high,publisher,
 googleplay,jp.sammynet.googleplay.cp0008,スマスロ 化物語,"Sammy Networks Co.,Ltd.",,6460,セガサミーHD,self,high,publisher,
 googleplay,jp.sammynet.googleplay.cp0011,スマスロ 甲鉄城のカバネリ 海門（うなと）決戦,"Sammy Networks Co.,Ltd.",,6460,セガサミーHD,self,high,publisher,
@@ -320,13 +344,13 @@ googleplay,com.sega.ron,龍が如く ONLINE,SEGA CORPORATION,,6460,セガサミ�
 googleplay,com.sega.d2megaten,Ｄ×２ 真・女神転生 リベレーション,SEGA CORPORATION,,6460,セガサミーHD,self,high,publisher,
 appstore,1015521325,Fate/Grand Order,Aniplex Inc.,13,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
 appstore,1477455989,ディズニー ツイステッドワンダーランド,Aniplex Inc.,48,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
-appstore,6480167901,魔法少女まどかマギカ Magia Exedra,Aniplex Inc.,159,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
+appstore,6480167901,魔法少女まどかマギカ Magia Exedra,Aniplex Inc.,155,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
 appstore,6472820247,Who Wants to Be a Millionaire?,Sony Pictures Television UK Rights Limited,,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
 appstore,1222470333,みんゴル,Aniplex Inc.,,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
 appstore,6744668327,バイオハザード サバイバルユニット,Aniplex Inc.,,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
 appstore,6793855532,魔法使いの夜,Aniplex Inc.,,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
 googleplay,com.aniplex.fategrandorder,Fate/Grand Order,Aniplex Inc.,2,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
-googleplay,com.aniplex.twst.jp,ディズニー ツイステッドワンダーランド,Aniplex Inc.,71,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
+googleplay,com.aniplex.twst.jp,ディズニー ツイステッドワンダーランド,Aniplex Inc.,70,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
 googleplay,com.aniplex.magia.exedra.jp,魔法少女まどかマギカ Magia Exedra,Aniplex Inc.,98,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
 googleplay,com.forwardworks.mingol,みんゴル,Aniplex Inc.,,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
 googleplay,com.aniplex.resu,バイオハザード サバイバルユニット,Aniplex Inc.,,6758,ソニーグループ,self,high,publisher,FGO は大きいがソニー全体では小さい
@@ -335,19 +359,19 @@ appstore,6771716739,バンドリ！アワーノーツ,Bushiroad Inc.,109,7803,�
 appstore,6753738566,HUNTER×HUNTER NEN×SURVIVOR,Bushiroad Inc.,,7803,ブシロード,self,high,publisher,
 appstore,1195834442,バンドリ！ ガールズバンドパーティ！,Bushiroad Inc.,,7803,ブシロード,self,high,publisher,
 googleplay,com.bushiroad.sirius,バンドリ！アワーノーツ,株式会社ブシロード,68,7803,ブシロード,self,high,publisher,
-googleplay,jp.co.craftegg.band,バンドリ！ ガールズバンドパーティ！,株式会社ブシロード,169,7803,ブシロード,self,high,publisher,
+googleplay,jp.co.craftegg.band,バンドリ！ ガールズバンドパーティ！,株式会社ブシロード,166,7803,ブシロード,self,high,publisher,
 googleplay,com.hxh.survivor,HUNTER×HUNTER NEN×SURVIVOR,株式会社ブシロード,,7803,ブシロード,self,high,publisher,
 appstore,1358232022,ドラゴンボール レジェンズ,Bandai Namco Entertainment Inc.,20,7832,バンダイナムコHD,self,high,publisher,
 appstore,6692611665,SDガンダム ジージェネレーション エターナル,Bandai Namco Entertainment Inc.,35,7832,バンダイナムコHD,self,high,publisher,
-appstore,6446659989,学園アイドルマスター,Bandai Namco Entertainment Inc.,56,7832,バンダイナムコHD,self,high,publisher,
+appstore,6446659989,学園アイドルマスター,Bandai Namco Entertainment Inc.,55,7832,バンダイナムコHD,self,high,publisher,
 appstore,1322310031,ONE PIECE バウンティラッシュ - アクションゲーム,Bandai Namco Entertainment Inc.,57,7832,バンダイナムコHD,self,high,publisher,
 appstore,6737974657,キングダム 覇道『キングダム』の戦略ゲームが登場,Bandai Namco Entertainment Inc.,60,7832,バンダイナムコHD,self,high,publisher,
 appstore,6740988190,デジモンアリシオン,"BANDAI Co., Ltd.",102,7832,バンダイナムコHD,self,high,publisher,
 appstore,824116884,ONE PIECE トレジャークルーズ,Bandai Namco Entertainment Inc.,121,7832,バンダイナムコHD,self,high,publisher,
 appstore,951627670,ドラゴンボールZ ドッカンバトル,Bandai Namco Entertainment Inc.,124,7832,バンダイナムコHD,self,high,publisher,
 appstore,6747328897,BLEACH Mirrors High【ミラハイ】,Bandai Namco Entertainment Inc.,148,7832,バンダイナムコHD,self,high,publisher,
-appstore,1565488936,転生したらスライムだった件 魔王と竜の建国譚【まおりゅう】,Bandai Namco Entertainment Inc.,152,7832,バンダイナムコHD,self,high,publisher+title,
-appstore,1669389369,アイドルマスターシャイニーカラーズ SongforPrism,Bandai Namco Entertainment Inc.,188,7832,バンダイナムコHD,self,high,publisher,
+appstore,1565488936,転生したらスライムだった件 魔王と竜の建国譚【まおりゅう】,Bandai Namco Entertainment Inc.,149,7832,バンダイナムコHD,self,high,publisher+title,
+appstore,1669389369,アイドルマスターシャイニーカラーズ SongforPrism,Bandai Namco Entertainment Inc.,173,7832,バンダイナムコHD,self,high,publisher,
 appstore,1019437222,アイドリッシュセブン,Bandai Namco Entertainment Inc.,,7832,バンダイナムコHD,self,high,publisher,
 appstore,1448666290,アイドルマスター シャイニーカラーズ,Bandai Namco Entertainment Inc.,,7832,バンダイナムコHD,self,high,publisher,
 appstore,1016318735,アイドルマスター シンデレラガールズ スターライトステージ,Bandai Namco Entertainment Inc.,,7832,バンダイナムコHD,self,high,publisher,
@@ -365,7 +389,7 @@ googleplay,com.bandainamcoent.gget_JP,SDガンダム ジージェネレーショ
 googleplay,com.bandainamcoent.idolmaster_gakuen,学園アイドルマスター,Bandai Namco Entertainment Inc.,23,7832,バンダイナムコHD,self,high,publisher,
 googleplay,com.bandai.digimonalysion,デジモンアリシオン,"BANDAI CO.,LTD.",61,7832,バンダイナムコHD,self,high,publisher,
 googleplay,com.bandainamcoent.dblegends_jp,ドラゴンボール レジェンズ,Bandai Namco Entertainment Inc.,80,7832,バンダイナムコHD,self,high,publisher,
-googleplay,com.bandainamcoent.tensuramrkrelease,転生したらスライムだった件 魔王と竜の建国譚 まおりゅう,Bandai Namco Entertainment Inc.,85,7832,バンダイナムコHD,self,high,publisher+title,
+googleplay,com.bandainamcoent.tensuramrkrelease,転生したらスライムだった件 魔王と竜の建国譚 まおりゅう,Bandai Namco Entertainment Inc.,84,7832,バンダイナムコHD,self,high,publisher+title,
 googleplay,com.bandainamcoent.kingdomhadou,キングダム 覇道,Bandai Namco Entertainment Inc.,94,7832,バンダイナムコHD,self,high,publisher,
 googleplay,com.bandainamcogames.dbzdokkan,ドラゴンボールZ ドッカンバトル,Bandai Namco Entertainment Inc.,103,7832,バンダイナムコHD,self,high,publisher,
 googleplay,com.bandainamcoent.srwdd_jp,スーパーロボット大戦DD,Bandai Namco Entertainment Inc.,110,7832,バンダイナムコHD,self,high,publisher,
@@ -385,22 +409,29 @@ googleplay,jp.co.bandainamco.am.torumo,ナムコオンラインクレーン - na
 googleplay,eu.bandainamcoent.mytamagotchiforever,マイたまごっち,BANDAI NAMCO Entertainment Europe,,7832,バンダイナムコHD,self,high,publisher,
 googleplay,com.bandainamcoent.heroacaur_jp,僕のヒーローアカデミア ULTRA RUMBLE モバイル,Bandai Namco Entertainment Inc.,,7832,バンダイナムコHD,self,high,publisher,
 googleplay,com.bandainamcoent.gundamucengage,機動戦士ガンダム U.C. ENGAGE,Bandai Namco Entertainment Inc.,,7832,バンダイナムコHD,self,high,publisher,
-appstore,6569243522,シノビNEXUS ―閃乱カグラ― (シノネク),HONEY PARADE GAMES Inc.,39,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES は子会社(記憶ベース)
-appstore,700626925,剣と魔法のログレス いにしえの女神-本格MMORPG,Marvelous Inc.,165,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES は子会社(記憶ベース)
-appstore,1533946351,ドルフィンウェーブ,HONEY PARADE GAMES Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES は子会社(記憶ベース)
-appstore,6450285947,ビックリマン・ワンダーコレクション,Marvelous Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES は子会社(記憶ベース)
-appstore,6695728620,ブラウザ三国志 天 - 三国志ストラテジー,Marvelous Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES は子会社(記憶ベース)
-appstore,1033108055,幕末Rock 極魂 -ULTIMATE SOUL-,Marvelous Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES は子会社(記憶ベース)
-googleplay,jp.hpgames.Nexus,シノビNEXUS ー閃乱カグラー (シノネク),HONEY PARADE GAMES Inc.,53,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES は子会社(記憶ベース)
-googleplay,jp.MarvelousAQL.logres,剣と魔法のログレス いにしえの女神-本格MMORPG,Marvelous Inc.,184,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES は子会社(記憶ベース)
-googleplay,jp.hpgames.dolphin,ドルフィンウェーブ（ドルウェブ）,HONEY PARADE GAMES Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES は子会社(記憶ベース)
-googleplay,jp.Marvelous.BMWC,ビックリマン・ワンダーコレクション,Marvelous Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES は子会社(記憶ベース)
-googleplay,jp.Marvelous.b3ten,ブラウザ三国志 天,Marvelous Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES は子会社(記憶ベース)
+appstore,6569243522,シノビNEXUS ―閃乱カグラ― (シノネク),HONEY PARADE GAMES Inc.,39,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+appstore,700626925,剣と魔法のログレス いにしえの女神-本格MMORPG,Marvelous Inc.,162,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+appstore,6738670095,あたまおしりゲーム,G-MODE Corporation,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+appstore,538671999,どうぶつしょうぎ(公式),G-MODE Corporation,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+appstore,1067766579,キンニクエスト 筋肉と筋肉と筋肉と呪われし筋肉,G-MODE Corporation,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+appstore,1533946351,ドルフィンウェーブ,HONEY PARADE GAMES Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+appstore,6450285947,ビックリマン・ワンダーコレクション,Marvelous Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+appstore,6695728620,ブラウザ三国志 天 - 三国志ストラテジー,Marvelous Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+appstore,1033108055,幕末Rock 極魂 -ULTIMATE SOUL-,Marvelous Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+appstore,463239328,空気読み。,G-MODE Corporation,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+appstore,566517346,空気読み。２,G-MODE Corporation,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+googleplay,jp.hpgames.Nexus,シノビNEXUS ー閃乱カグラー (シノネク),HONEY PARADE GAMES Inc.,50,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+googleplay,jp.MarvelousAQL.logres,剣と魔法のログレス いにしえの女神-本格MMORPG,Marvelous Inc.,183,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+googleplay,com.gmodecorp.atamaoshiri,あたまおしりゲーム,G-MODE Corporation,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+googleplay,jp.co.gmode.dobutsushogi,どうぶつしょうぎ（公式）,G-MODE Corporation,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+googleplay,jp.hpgames.dolphin,ドルフィンウェーブ（ドルウェブ）,HONEY PARADE GAMES Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+googleplay,jp.Marvelous.BMWC,ビックリマン・ワンダーコレクション,Marvelous Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
+googleplay,jp.Marvelous.b3ten,ブラウザ三国志 天,Marvelous Inc.,,7844,マーベラス,self,medium,publisher,HONEY PARADE GAMES、ジー・モードは子会社(記憶ベース)
 appstore,1478829750,デュエル・マスターズ プレイス,"TOMY Company,Ltd.",78,7867,タカラトミー,self,high,publisher,
 googleplay,jp.co.takaratomy.duelmastersplays,デュエル・マスターズ プレイス,"TOMY COMPANY,LTD.",59,7867,タカラトミー,self,high,publisher,
 appstore,6479970832,Pokémon TCG Pocket,The Pokemon Company,24,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
 appstore,6741503079,Pokémon Champions,The Pokemon Company,45,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
-appstore,1579464667,Pokémon Sleep,The Pokemon Company,100,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
+appstore,1579464667,Pokémon Sleep,The Pokemon Company,92,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
 appstore,6547834967,どうぶつの森 ポケットキャンプ コンプリート,"Nintendo Co., Ltd.",,7974,任天堂,self,high,publisher,
 appstore,1496738228,ようこそ！ポケモンカフェ ～まぜまぜパズル～,The Pokemon Company,,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
 appstore,1181774280,ファイアーエムブレム ヒーローズ - 戦略RPGの金字塔,"Nintendo Co., Ltd.",,7974,任天堂,self,high,publisher,
@@ -410,22 +441,24 @@ appstore,1293634699,マリオカート ツアー,"Nintendo Co., Ltd.",,7974,任�
 googleplay,jp.pokemon.pokemontcgp,Pokémon TCG Pocket,The Pokémon Company,49,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
 googleplay,com.nintendo.zaba,ファイアーエムブレム ヒーローズ - 戦略RPGの金字塔,"Nintendo Co., Ltd.",77,7974,任天堂,self,high,publisher,
 googleplay,jp.pokemon.pokemonsleep,Pokémon Sleep,The Pokémon Company,87,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
-googleplay,jp.pokemon.pokemonchampions,Pokémon Champions,The Pokémon Company,159,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
+googleplay,jp.pokemon.pokemonchampions,Pokémon Champions,The Pokémon Company,158,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
 googleplay,jp.pokemon.pokemonunite,Pokémon UNITE,The Pokémon Company,,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
 googleplay,com.nintendo.zara,Super Mario Run,"Nintendo Co., Ltd.",,7974,任天堂,self,high,publisher,
 googleplay,com.nintendo.zasa,どうぶつの森 ポケットキャンプ コンプリート,"Nintendo Co., Ltd.",,7974,任天堂,self,high,publisher,
 googleplay,jp.pokemon.pokemoncafemix,ようこそ！ポケモンカフェ ～まぜまぜパズル～,The Pokémon Company,,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
 googleplay,com.nintendo.zaha,ファイアーエムブレム シャドウズ - 獣人推理RTS,"Nintendo Co., Ltd.",,7974,任天堂,self,high,publisher,
 googleplay,jp.pokemon.poketoru,ポケとる スマホ版,The Pokémon Company,,7974,任天堂,affil,medium,publisher,株式会社ポケモンは任天堂の持分法適用会社(非上場)。任天堂の利益への寄与は持分法と版権収入のみ
+appstore,1296722934,GiGO ONLINE CRANE -おトクなクレーンゲーム,GENDA GiGO Entertainment Inc.,,9166,GENDA,self,medium,publisher,GiGO のオンラインクレーン等。会社全体ではアミューズメント施設が主で、アプリ順位では効かない
+googleplay,com.sega.segacatcher,GiGO ONLINE CRANE ・オンクレ,GENDA GiGO Entertainment Inc,,9166,GENDA,self,medium,publisher,GiGO のオンラインクレーン等。会社全体ではアミューズメント施設が主で、アプリ順位では効かない
 appstore,1560103329,Demon's Rider｜3Dバイクカスタム対戦,GMOインサイト株式会社,,9449,GMOインターネットグループ,self,low,publisher,ゲームは小さい
 appstore,1027683949,黄金爆走デコトラプリンセス,GMOインサイト株式会社,,9449,GMOインターネットグループ,self,low,publisher,ゲームは小さい
 googleplay,jp.jword.decopri,黄金爆走デコトラプリンセス,GMO INSIGHT Inc.,,9449,GMOインターネットグループ,self,low,publisher,ゲームは小さい
-appstore,1164400646,#コンパス【戦闘摂理解析システム】,NHN PlayArt 株式会社,46,9468,KADOKAWA,ip,medium,title,NHN PlayArt とドワンゴの共同
+appstore,1164400646,#コンパス【戦闘摂理解析システム】,NHN PlayArt 株式会社,42,9468,KADOKAWA,ip,medium,title,NHN PlayArt とドワンゴの共同
 appstore,1631686321,#コンパス ライブアリーナ,NHN PlayArt 株式会社,,9468,KADOKAWA,ip,medium,title,NHN PlayArt とドワンゴの共同
 appstore,6744346921,【推しの子】Puzzle Star,株式会社KADOKAWA,,9468,KADOKAWA,self,high,publisher,
 googleplay,com.nhnpa.cps,#コンパス【戦闘摂理解析システム】,NHN PlayArt Corp.,66,9468,KADOKAWA,ip,medium,title,NHN PlayArt とドワンゴの共同
 googleplay,jp.kadokawa.oshinoko,【推しの子】Puzzle Star,KADOKAWA（ゲームアプリ）,,9468,KADOKAWA,self,high,publisher,
-appstore,1551798277,呪術廻戦 ファントムパレード,Sumzap Inc.,21,9602,東宝,ip,medium,title,TOHO Games として企画・配信に関与(配信名義は Sumzap)
+appstore,1551798277,呪術廻戦 ファントムパレード,Sumzap Inc.,20,9602,東宝,ip,medium,title,TOHO Games として企画・配信に関与(配信名義は Sumzap)
 appstore,1554240782,ゴジラバトルライン／GODZILLA BATTLE LINE,"Toho Co.,Ltd.",,9602,東宝,self,high,publisher,
 googleplay,jp.co.sumzap.pj0014,呪術廻戦 ファントムパレード（ファンパレ）,"Sumzap, Inc.",30,9602,東宝,ip,medium,title,TOHO Games として企画・配信に関与(配信名義は Sumzap)
 googleplay,jp.co.toho.godzillabattleline,ゴジラ バトルライン,"TOHO CO.,Ltd",,9602,東宝,self,high,publisher,
@@ -443,9 +476,9 @@ appstore,1397702917,ロマンシング サガ リ・ユニバース/戦略RPG,SQ
 googleplay,com.square_enix.android_googleplay.dqwalkj,ドラゴンクエストウォーク,"SQUARE ENIX Co.,Ltd.",13,9684,スクウェア・エニックスHD,self,high,publisher,タイトーは完全子会社
 googleplay,com.square_enix.android_googleplay.RSRS,ロマンシング サガ リ･ユニバース,"SQUARE ENIX Co.,Ltd.",50,9684,スクウェア・エニックスHD,self,high,publisher,タイトーは完全子会社
 googleplay,com.square_enix.android_googleplay.dqsgj,ドラゴンクエストスマッシュグロウ ドラクエローグライトRPG,"SQUARE ENIX Co.,Ltd.",92,9684,スクウェア・エニックスHD,self,high,publisher,タイトーは完全子会社
-googleplay,jp.co.taito.onlinecrane,オンクレならタイクレ！おうちでクレーンゲームしよ？,TAITO Corporation,111,9684,スクウェア・エニックスHD,self,high,publisher,タイトーは完全子会社
+googleplay,jp.co.taito.onlinecrane,オンクレならタイクレ！おうちでクレーンゲームしよ？,TAITO Corporation,110,9684,スクウェア・エニックスHD,self,high,publisher,タイトーは完全子会社
 googleplay,com.square_enix.android_googleplay.dqtactj,ドラゴンクエストタクト,"SQUARE ENIX Co.,Ltd.",112,9684,スクウェア・エニックスHD,self,high,publisher,タイトーは完全子会社
-googleplay,com.square_enix.android_googleplay.DD,DDFF-ファイナルファンタジーのオールスター共闘アクション,"SQUARE ENIX Co.,Ltd.",,9684,スクウェア・エニックスHD,self,high,publisher,タイトーは完全子会社
+googleplay,com.square_enix.android_googleplay.DD,DDFF-ファイナルファンタジーのオールスター共闘アクション,"SQUARE ENIX Co.,Ltd.",198,9684,スクウェア・エニックスHD,self,high,publisher,タイトーは完全子会社
 googleplay,com.square_enix.android_googleplay.emberstoria,エンバーストーリア,"SQUARE ENIX Co.,Ltd.",,9684,スクウェア・エニックスHD,self,high,publisher,タイトーは完全子会社
 googleplay,com.square_enix.android_googleplay.octopathj,オクトパストラベラー 大陸の覇者,"SQUARE ENIX Co.,Ltd.",,9684,スクウェア・エニックスHD,self,high,publisher,タイトーは完全子会社
 googleplay,com.square_enix.android_googleplay.Tornekoj,トルネコの大冒険 不思議のダンジョン,"SQUARE ENIX Co.,Ltd.",,9684,スクウェア・エニックスHD,self,high,publisher,タイトーは完全子会社
@@ -465,10 +498,10 @@ appstore,1117270703,eFootball™,KONAMI,1,9766,コナミグループ,self,high,p
 appstore,940320341,プロ野球スピリッツＡ,KONAMI,2,9766,コナミグループ,self,high,publisher,
 appstore,6746180100,幻想水滸伝 STAR LEAP,KONAMI,61,9766,コナミグループ,self,high,publisher,
 appstore,1273064549,eFootball™ウイコレ CHAMPION SQUADS,KONAMI,77,9766,コナミグループ,self,high,publisher,
-appstore,1554247785,遊戯王 マスターデュエル,KONAMI,91,9766,コナミグループ,self,high,publisher,
+appstore,1554247785,遊戯王 マスターデュエル,KONAMI,88,9766,コナミグループ,self,high,publisher,
 appstore,6590616375,eBaseball™: MLB PRO SPIRIT,KONAMI,114,9766,コナミグループ,self,high,publisher,
-appstore,6464543369,コナステ メダルコーナー | コナミの メダルゲームが遊べる,KONAMI,122,9766,コナミグループ,self,high,publisher,
-appstore,6742132674,パワプロアドベンチャーズ,KONAMI,185,9766,コナミグループ,self,high,publisher,
+appstore,6464543369,コナステ メダルコーナー | コナミの メダルゲームが遊べる,KONAMI,119,9766,コナミグループ,self,high,publisher,
+appstore,6742132674,パワプロアドベンチャーズ,KONAMI,182,9766,コナミグループ,self,high,publisher,
 appstore,1639968561,FORTUNE TRINITY 精霊の至宝祭 コナステ,KONAMI,,9766,コナミグループ,self,high,publisher,
 appstore,1606819731,GI-Classic コナステ,KONAMI,,9766,コナミグループ,self,high,publisher,
 appstore,1449539696,Jリーグクラブチャンピオンシップ,KONAMI,,9766,コナミグループ,self,high,publisher,
