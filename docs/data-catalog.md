@@ -122,7 +122,7 @@ www.e-stat.go.jp は接続でき、「ファイルから探す」に統計名が
 | 映画興行 | 週末興行ランキング、東宝の月次興行成績 | 週次/月次 | 東宝、東映、松竹、アニメ製作 | www.kogyotsushin.com, www.toho.co.jp, eiga.com |
 | 家庭用ゲーム販売 | 週次のソフト・ハード販売本数 | 週次 | 任天堂、カプコン、コーエーテクモ、スクエニ | www.famitsu.com |
 | PCゲーム同時接続 | Steam の同時接続数・売上上位 | 日次 | カプコン、コーエーテクモ、セガ、バンナム | store.steampowered.com, api.steampowered.com, steamcharts.com, steamdb.info |
-| Google Play ランキング | Android のセールス順位 | 日次 | スマホゲーム各社 | play.google.com(公式フィードなし) |
+| Google Play ランキング | Android のセールス順位 | 日次 | スマホゲーム各社 | play.google.com(公式フィードなし) — **取得済み(2026-12-04〜)**: 内部呼び出しでゲーム総合200位まで。`src/games/googleplay.py`、`docs/STATE-games.md`。App Store も `src/games/appstore200.py` で200位まで |
 | App Store 順位の**過去履歴** | 第三者の順位履歴、Web Archive に残る RSS/ランキングページ | — | スマホゲーム各社(過去検証に必須) | web.archive.org, archive.org, (第三者: app.sensortower.com, appfigures.com, www.data.ai, game-i.daa.jp ※いずれも規約・有料範囲は未確認) |
 | 検索・閲覧の関心 | Google トレンド、Wikipedia 日次PV | 日次 | 新製品・新作ゲーム・ブランド | trends.google.com, wikimedia.org(pageviews API) |
 | 家計消費 | 家計調査(e-Stat に掲載)、JCB消費NOW(有料) | 月次 | 小売全般 | (代替: e-Stat) |
