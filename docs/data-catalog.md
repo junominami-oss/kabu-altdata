@@ -153,9 +153,11 @@ www.e-stat.go.jp は接続でき、「ファイルから探す」に統計名が
 | TDnet 開示ファイル本体(www.release.tdnet.info) | PDF、XBRL zip(修正開示 `tse-rvfc-*`、配当修正 `tse-rvdf-*`、決算短信) | `/inbs/<ファイル名>` を直接取得。`tdnet_docs.py` | **約40日分のみ**(2026-12-04 時点で 10/26 公表分は 200、10/23 公表分は 404) | **済**(修正・配当修正 1,525ファイル。決算短信XBRLは取得中) | 過去分は取り直せない。週1回以上回して貯めること |
 | Yahoo Finance chart API(日足) | 始値・高値・安値・終値(分割調整済み)、adjclose(配当も調整)、出来高、分割・配当イベント | `/v8/finance/chart/<code>.T?period1=..&period2=..&interval=1d&events=div,splits`。`prices.py` | 2012-01-04〜(それ以前も取れるが未取得) | **済**(現在上場の株式 3,701 + TOPIX連動ETF 5) | 非公式。**上場廃止銘柄は 404**。祝日に出来高0のダミー行が入る年がある。調整ミスあり(1306: 2015-01-05 より前が未調整、2026-03-30/31 が二重調整)。終値の前日比が +100%超/−50%未満の日が 53日・29銘柄 |
 | JPX 東証上場銘柄一覧(data_j.xlsx) | コード、市場区分、33/17業種、TOPIX規模区分 | www.jpx.co.jp の統計ページからリンクを拾う。`universe.py` | 現時点のみ(2026-11-30 現在 4,450銘柄) | **済** | 過去時点の区分ではない。検証で使うと先読みになる |
+| J-Quants API V2(api.jquants.com、Standard プラン) | 決算短信・業績予想修正・配当予想修正のサマリー(実績・会社予想)、全銘柄日足(調整後・売買代金・時価総額・ストップ高安フラグ、**上場廃止銘柄を含む**)、過去時点の銘柄一覧(市場区分・業種)、TOPIX | `/v2/fins/summary?date=`、`/v2/equities/bars/daily?date=`、`/v2/equities/master?date=`、`/v2/indices/bars/daily/topix`。`src/collect/jquants.py`。認証はプロキシが付ける(コードは鍵を持たない) | **2016-12-04〜当日**(それより前は 400 `Your subscription covers the following dates: 2016-12-04 ~ `)。無料プランのときは 2024-09-11〜2026-09-11(直近12週間なし)だった | 取得中(2026-12-04。`docs/STATE.md`) | 流量は実測で1分間に約70回を超えると 429(合計毎分60回未満で運用)。日付指定の1日分はページングなし。修正開示には前回予想が無く、差分で修正を作る。調整後株価は分割のみ(配当なし) |
+| J-Quants のその他のエンドポイント(2026-12-04 実測) | Standard で 200: `/equities/earnings-calendar`(翌営業日の決算発表予定のみ。履歴なし。3件返った)、`/markets/calendar`(営業日)、`/indices/bars/daily?date=`(各種指数 79本/日)、`/markets/margin-interest?date=`(週次の信用残、銘柄別)、`/markets/margin-alert?date=`(日々公表銘柄の信用残)、`/markets/short-ratio?date=`(業種別空売り比率)、`/markets/short-sale-report`(空売り残高報告。code/disc_date/calc_date のどれか必須)、`/equities/investor-types`(投資部門別売買、週次)、`/derivatives/bars/daily/options/225?date=`(日経225オプション) | 同上 | 同上 | **未取得**(存在確認のみ) | Standard でも 403(`This API is not available on your subscription.`): `/fins/dividend`(配当)、`/fins/details`(財務諸表の全項目)、`/markets/breakdown`、`/equities/bars/daily/am`(前場四本値)、`/derivatives/bars/daily/futures`。無料プランで 200 だったのは master・fins/summary・bars/daily・earnings-calendar・calendar だけ(TOPIX・指数・信用残等は 403) |
 
 使えなかったもの・未確認:
 - `www2.jpx.co.jp`(東証上場会社情報サービス。過去の開示PDF/XBRLが残っている可能性がある): **接続許可リストに無くプロキシで 403**。中身は未確認。許可されれば、過去の修正開示XBRLが取れるか最初に確かめる価値がある。
-- 過去の業績予想修正の数値(前回→今回)を無料で遡れる先は、許可済みホストの中には見つかっていない。J-Quants(鍵が必要)の決算データが本命。
-- 上場廃止銘柄の株価: 入手先なし(Yahoo 404、stooq 不通)。
-- 発行済株式数の時系列(時価総額の計算用): 未取得。決算短信XBRLの期末発行済株式数で貯めることはできる(今後の分のみ)。
+- 過去の業績予想修正の数値: **J-Quants(Standard)で 2016-12 以降が取れるようになった**(上の表)。2016-11 以前は無い。
+- 上場廃止銘柄の株価: J-Quants の日足(日付指定)に含まれる(2016-12 以降)。それより前は入手先なし(Yahoo 404、stooq 不通)。
+- 発行済株式数の時系列(時価総額の計算用): J-Quants の日足に時価総額(MktCap、百万円)、決算サマリーに期末発行済株式数(ShOutFY)がある(2016-12 以降)。
