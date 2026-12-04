@@ -21,7 +21,9 @@ ITEMS = ["sales", "op", "odp", "np"]
 
 def load_fins() -> pd.DataFrame:
     f = pd.read_parquet(JQ / "fins_summary.parquet")
-    f["ts"] = pd.to_datetime(f["DiscDate"] + " " + f["DiscTime"].replace("", "23:59:00").fillna("23:59:00"), errors="coerce")
+    t = f["DiscTime"].replace("", None).fillna("23:59:00")
+    f["DiscTime"] = np.where(t.str.len() == 5, t + ":00", t)       # 古い年は HH:MM
+    f["ts"] = pd.to_datetime(f["DiscDate"] + " " + f["DiscTime"], errors="coerce")
     f["is_reit"] = f["DocType"].str.contains("REIT")
     f["is_stmt"] = f["DocType"].str.contains("FinancialStatements")
     f["is_rev"] = f["DocType"].eq("EarnForecastRevision")
@@ -87,7 +89,7 @@ def revisions(o: pd.DataFrame) -> pd.DataFrame:
     return r.drop(columns=["con_prev"]).reset_index(drop=True)
 
 
-def match_tdnet(f: pd.DataFrame) -> dict:
+def match_tdnet(f: pd.DataFrame, r: pd.DataFrame) -> dict:
     ev = pd.read_parquet(ROOT / "data" / "events.parquet")
     lo, hi = f["DiscDate"].min(), f["DiscDate"].max()
     ev = ev[(ev["date"] >= lo) & (ev["date"] <= hi) & ~ev["is_fund"]].copy()
@@ -100,7 +102,7 @@ def match_tdnet(f: pd.DataFrame) -> dict:
     out = {"period": [lo, hi]}
     # 普通株(プライム・スタンダード・グロース。期間中のどこかの銘柄一覧に載っていたもの)に揃える
     m = pd.read_parquet(JQ / "master.parquet", columns=["Code", "Mkt"])
-    common = set(m[m["Mkt"].isin(["0111", "0112", "0113"])]["Code"])
+    common = set(m[m["Mkt"].isin(["0101", "0102", "0104", "0106", "0107", "0111", "0112", "0113"])]["Code"])
     out["jq_rows_not_common"] = int((~j["Code"].isin(common)).sum())
     j = j[j["Code"].isin(common)]
     ev = ev[ev["Code"].isin(common)]
@@ -126,12 +128,40 @@ def match_tdnet(f: pd.DataFrame) -> dict:
             # TDnet 側の「修正」には配当予想修正・子会社の修正・タイトルだけの開示も入る。J-Quants の修正+配当修正+短信の日と比べる
             dall = set(zip(j["Code"], j["d"]))
             out[name]["td_days_in_any_jq"] = len(db & dall)
-    # data/revisions.parquet(直近40日の PDF/XBRL 抽出)との重なり
+    # 年別の一致率(日単位)
+    out["by_year"] = {}
+    for name, a, b in pairs:
+        a = a[a["Code"].isin(common)]; b = b[b["Code"].isin(common)]
+        ya = a.drop_duplicates(["Code", "d"]).assign(y=lambda x: x["d"].str[:4]); yb = b.drop_duplicates(["Code", "d"]).assign(y=lambda x: x["d"].str[:4])
+        mm = ya[["Code", "d", "y"]].merge(yb[["Code", "d"]], on=["Code", "d"], how="outer", indicator=True)
+        mm["y"] = mm["d"].str[:4]
+        out["by_year"][name] = {y: {"both": int((g["_merge"] == "both").sum()), "jq_only": int((g["_merge"] == "left_only").sum()),
+                                    "td_only": int((g["_merge"] == "right_only").sum())} for y, g in mm.groupby("y")}
+    # data/revisions.parquet(直近40日の PDF/XBRL 抽出)との照合
     rv = pd.read_parquet(ROOT / "data" / "revisions.parquet")
-    allev = pd.read_parquet(ROOT / "data" / "events.parquet", columns=["id", "date"])
-    rd = allev[allev["id"].isin(rv["id"])]["date"]
-    out["revisions_parquet"] = {"n": len(rv), "min": str(rd.min().date()), "max": str(rd.max().date()),
-                                "overlap_n": int(((rd >= lo) & (rd <= hi)).sum())}
+    allev = pd.read_parquet(ROOT / "data" / "events.parquet", columns=["id", "date", "time_hm", "company_code"])
+    rv = rv.merge(allev, on="id", how="left")
+    rv["Code"] = rv["company_code"].astype(str); rv["d"] = rv["date"].dt.strftime("%Y-%m-%d")
+    res = {"n": len(rv), "min": rv["d"].min(), "max": rv["d"].max(), "in_period": int(((rv["d"] >= lo) & (rv["d"] <= hi)).sum())}
+    fy = rv[(rv["period"] == "FY") & (rv["d"] >= lo) & (rv["d"] <= hi)]
+    res["fy_n"] = len(fy)
+    jr = r.assign(d=r["DiscDate"])
+    jo = pd.read_parquet(JQ / "forecast_obs.parquet").assign(d=lambda x: x["DiscDate"])
+    res["fy_in_jq_obs"] = int(fy.merge(jo[["Code", "d"]].drop_duplicates(), on=["Code", "d"]).shape[0])
+    mm = fy.merge(jr.drop_duplicates(["Code", "d"], keep=False), on=["Code", "d"], suffixes=("_td", "_jq"))
+    res["fy_matched_to_jq_revision"] = len(mm)
+    both_op = mm[mm["op_prev_td"].notna() & mm["op_cur"].notna() & mm["op_prev_jq"].notna() & mm["op"].notna()]
+    res["op_both"] = len(both_op)
+    res["op_cur_equal"] = int((np.isclose(both_op["op_cur"] * 1e6, both_op["op"], rtol=1e-3, atol=6e5)).sum())
+    res["op_prev_equal"] = int((np.isclose(both_op["op_prev_td"] * 1e6, both_op["op_prev_jq"], rtol=1e-3, atol=6e5)).sum())
+    sg = lambda a_, b_: np.sign(np.round(a_ - b_, 6))
+    res["op_dir_equal"] = int((sg(both_op["op_cur"], both_op["op_prev_td"]) == sg(both_op["op"], both_op["op_prev_jq"])).sum())
+    res["dir_both"] = int(mm["direction_td"].isin(["up", "down", "flat"]).sum())
+    res["dir_equal"] = int((mm["direction_td"] == mm["direction_jq"]).sum())
+    res["dir_cross"] = {f"{a_}|{b_}": int(n) for (a_, b_), n in mm.groupby(["direction_td", "direction_jq"]).size().items()}
+    bad = both_op[~np.isclose(both_op["op_prev_td"] * 1e6, both_op["op_prev_jq"], rtol=1e-3, atol=6e5)]
+    res["op_prev_mismatch_examples"] = bad[["Code", "d", "source", "op_prev_td", "op_cur", "op_prev_jq", "op"]].head(10).values.tolist()
+    out["revisions_parquet"] = res
     return out
 
 
@@ -150,6 +180,10 @@ def main():
         "rev_direction": r["direction"].value_counts().to_dict(),
         "rev_op_dir": r["op_dir"].value_counts().to_dict(),
         "rev_via": r["via"].value_counts().to_dict(),
+        "rev_by_year": {f"{a}|{b}": int(n) for (a, b), n in r.assign(y=r["DiscDate"].str[:4]).groupby(["y", "direction"]).size().items()},
+        "rev_pct_abs_median": float(r["rev_pct"].abs().median()),
+        "rev_pct_quantiles": {d: [float(x) for x in g["rev_pct"].quantile([0.1, 0.25, 0.5, 0.75, 0.9])] for d, g in r[r["direction"].isin(["up", "down"])].groupby("direction")},
+        "rev_item_changed": {c: int(r[f"{c}_chg"].sum()) for c in ITEMS},
         "rev_via_dir": {f"{a}|{b}": int(n) for (a, b), n in r.groupby(["via", "direction"]).size().items()},
         "rev_key": r["key_item"].fillna("na").value_counts().to_dict(),
         "rev_con_switch": int(r["con_switch"].sum()),
@@ -166,7 +200,7 @@ def main():
                                "FOP": float(g["FOP"].notna().mean()), "FNCOP": float(g["FNCOP"].notna().mean()),
                                "NxFOP": float(g["NxFOP"].notna().mean()), "NxFNCOP": float(g["NxFNCOP"].notna().mean()),
                                "Sales": float(g["Sales"].notna().mean()), "NP": float(g["NP"].notna().mean())}
-    s["tdnet"] = match_tdnet(f)
+    s["tdnet"] = match_tdnet(f, r)
     (JQ / "progress_build_summary.json").write_text(json.dumps(s, ensure_ascii=False, indent=1, default=str))
     print(json.dumps(s, ensure_ascii=False, indent=1, default=str))
 

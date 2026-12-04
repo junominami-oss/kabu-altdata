@@ -1,7 +1,8 @@
 """進捗率→上方修正の検証 第1弾: 集計とレポート。仕様は docs/experiments.md。
 
-  python3 -m src.research.progress_report             # 前半だけ(後半は集計しない)
-  python3 -m src.research.progress_report --holdout   # 後半も集計(1回だけ)
+  python3 -m src.research.progress_report --upto train     # 学習期間だけ(動作確認もこれで)
+  python3 -m src.research.progress_report --upto confirm   # 確認期間まで
+  python3 -m src.research.progress_report --upto final     # 最終期間まで(仕様固定後に1回だけ)
 出力: reports/progress-revision-v1.md(冒頭に reports/progress-revision-v1.findings.md を差し込む)
 """
 from __future__ import annotations
@@ -16,7 +17,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 JQ = ROOT / "data" / "jquants"
 SIZE_LABELS = ["<0.3億円", "0.3〜1億円", "1〜10億円", "10億円以上"]
-SIG = {"x_main": "x_main(主: 自社前年→業種→25/50/75)", "x_ind": "x_ind(業種同四半期の中央値)", "x_flat": "x_flat(25/50/75%)",
+CAP_LABELS = ["100億円未満", "100〜300億円", "300〜1,000億円", "1,000億円以上"]
+SIG = {"x_main": "x_main(主: 自社の過去同四半期→業種→25/50/75)", "x_ind": "x_ind(業種同四半期の中央値)", "x_flat": "x_flat(25/50/75%)",
        "mom60": "C1 60日モメンタム", "react": "C2 決算初日反応"}
 
 
@@ -43,6 +45,24 @@ def mean_t(x, cl):
     x = np.asarray(x, float)
     b, t, n = cl_ols(x, np.ones((len(x), 1)), cl)
     return b[0], t[0], n
+
+
+def season_t(d, col):
+    """決算期(暦四半期)ごとの平均を1標本とした平均・t・期数・正の期数。"""
+    ss = d.groupby("season")[col].mean().dropna()
+    if len(ss) < 3:
+        return np.nan, np.nan, len(ss), int((ss > 0).sum())
+    return ss.mean(), ss.mean() / (ss.std(ddof=1) / np.sqrt(len(ss))), len(ss), int((ss > 0).sum())
+
+
+def season_diff_t(d, col, grp):
+    """期ごとの (grp=True の平均 − False の平均) を1標本とした t。"""
+    g = d.assign(_g=np.asarray(grp))
+    a = g[g["_g"]].groupby("season")[col].mean(); b = g[~g["_g"]].groupby("season")[col].mean()
+    x = (a - b).dropna()
+    if len(x) < 3:
+        return np.nan, np.nan, len(x), 0
+    return x.mean(), x.mean() / (x.std(ddof=1) / np.sqrt(len(x))), len(x), int((x > 0).sum())
 
 
 def diff_t(y, grp, cl):
@@ -93,17 +113,20 @@ def h1_tests(d, qc, cl="DiscDate"):
     g2 = g[g[qc].isin([1, 5])]
     b, tb = diff_t(g2["UP"].astype(float), g2[qc] == 5, g2[cl])
     c, tc = diff_t(g["rr"].clip(-1, 1), g[qc] == 5, g[cl])
-    return f"上方修正率 Q5 − Q1〜Q4 = {a*100:+.1f}ポイント (t {tf(ta)})、Q5 − Q1 = {b*100:+.1f}ポイント (t {tf(tb)})、平均修正率 Q5 − Q1〜Q4 = {pct(c)} (t {tf(tc)})"
+    gg = g.assign(UPf=g["UP"].astype(float))
+    sm, st, sn, sp = season_diff_t(gg, "UPf", (gg[qc] == 5).values)
+    return (f"上方修正率 Q5 − Q1〜Q4 = {a*100:+.1f}ポイント (開示日クラスタ t {tf(ta)}; 期ごとの差の平均 {sm*100:+.1f}ポイント, t {tf(st)}, {sp}/{sn}期で正)、"
+            f"Q5 − Q1 = {b*100:+.1f}ポイント (t {tf(tb)})、平均修正率 Q5 − Q1〜Q4 = {pct(c)} (t {tf(tc)})")
 
 
 def h2_table(d, qc, rc="r_close"):
-    rows = ["| 五分位 | 件数 | 平均超過 | 中央値 | 勝率 | t値(買いの日) | コスト控除後 | 平均保有営業日 | 決算期ごとの平均が正の期数 |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    rows = ["| 五分位 | 件数 | 平均超過 | 中央値 | 勝率 | t値(買いの日) | コスト控除後 | 平均保有営業日 | 期ごとの平均の t | 平均が正の期数 |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     def line(lab, g):
         if len(g) < 5:
-            return f"| {lab} | {len(g):,} | — | — | — | — | — | — | — |"
+            return f"| {lab} | {len(g):,} | — | — | — | — | — | — | — | — |"
         m, t, n = mean_t(g[rc], g["buy_date"])
-        ss = g.groupby("season")[rc].mean()
-        return (f"| {lab} | {n:,} | {pct(m)} | {pct(g[rc].median())} | {rate((g[rc] > 0).mean())} | {tf(t)} | {pct((g[rc] - g['cost_rt']).mean())} | {g['hold_days'].mean():.0f} | {(ss > 0).sum()}/{len(ss)} |")
+        sm, st, sn, sp = season_t(g, rc)
+        return (f"| {lab} | {n:,} | {pct(m)} | {pct(g[rc].median())} | {rate((g[rc] > 0).mean())} | {tf(t)} | {pct((g[rc] - g['cost_rt']).mean())} | {g['hold_days'].mean():.0f} | {tf(st)} | {sp}/{sn} |")
     for k in [1, 2, 3, 4, 5]:
         rows.append(line(f"Q{k}", d[d[qc] == k]))
     rows.append(line("全体", d[d[qc].notna()]))
@@ -118,14 +141,17 @@ def h2_tests(d, qc, rc="r_close"):
     a, ta = diff_t(g2[rc], g2[qc] == 5, g2["buy_date"])
     b, tb = diff_t(g[rc], g[qc] == 5, g["buy_date"])
     q5 = g[g[qc] == 5]
-    net = q5[rc] - q5["cost_rt"]
-    m, t, n = mean_t(net, q5["buy_date"])
-    return f"Q5 コスト控除後 {pct(m)} (t {tf(t)}, {n:,}件)、Q5 − Q1 = {pct(a)} (t {tf(ta)})、Q5 − Q1〜Q4 = {pct(b)} (t {tf(tb)})"
+    q5 = q5.assign(net=q5[rc] - q5["cost_rt"])
+    m, t, n = mean_t(q5["net"], q5["buy_date"])
+    sm, st, sn, sp = season_t(q5, "net")
+    dm, dt_, dn, dp = season_diff_t(g2, rc, (g2[qc] == 5).values)
+    return (f"Q5 コスト控除後 {pct(m)} (買いの日クラスタ t {tf(t)}, {n:,}件; 期ごとの平均 {pct(sm)}, t {tf(st)}, {sp}/{sn}期で正)、"
+            f"Q5 − Q1 = {pct(a)} (t {tf(ta)}; 期ごと t {tf(dt_)}, {dp}/{dn}期で正)、Q5 − Q1〜Q4 = {pct(b)} (t {tf(tb)})")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--holdout", action="store_true")
+    ap.add_argument("--upto", choices=["train", "confirm", "final"], default="train")
     a = ap.parse_args()
     ev = pd.read_parquet(JQ / "progress_events.parquet")
     meta = json.loads((JQ / "progress_events_meta.json").read_text())
@@ -135,7 +161,7 @@ def main():
         lo, hi = ev[c].quantile([0.005, 0.995])
         ev[c + "_raw"] = ev[c]
         ev[c] = ev[c].clip(lo, hi)
-    first = ev[ev["half"] == "前半"]
+    first = ev[ev["half"] == "学習"]
     edges = {}
     for s in SIG:
         edges[s] = qcut_edges(first[s].values.astype(float))
@@ -143,37 +169,36 @@ def main():
     # 期内の百分位(同時回帰用)
     for s in ["x_main", "mom60", "react"]:
         ev["rk_" + s] = ev.groupby("season")[s].rank(pct=True) - 0.5
-    halves = ["前半", "後半"] if a.holdout else ["前半"]
+    halves = {"train": ["学習"], "confirm": ["学習", "確認"], "final": ["学習", "確認", "最終"]}[a.upto]
     L = []
     A = L.append
     fp = ROOT / "reports" / "progress-revision-v1.findings.md"
     if fp.exists():
         A(fp.read_text().rstrip() + "\n")
     else:
-        A("# 進捗率から上方修正を先読みする検証 第1弾(J-Quants 無料プラン)\n")
-    if not a.holdout:
-        A("**この版は前半だけの集計(後半は未集計)。**\n")
+        A("# 進捗率から上方修正を先読みする検証 第1弾(J-Quants Standard、2016-12〜2026-12)\n")
+    if a.upto != "final":
+        A(f"**この版は {'・'.join(halves)} 期間だけの集計(それ以降は未集計)。**\n")
     A("---\n\n以下はスクリプト(`src/research/progress_report.py`)が出した表。\n")
 
     A("## A. データと標本\n")
     A(f"- J-Quants 決算サマリー: {bs['fins_rows']:,} 行、{bs['fins_codes']:,} 銘柄、開示日 {bs['fins_min']}〜{bs['fins_max']}。")
     A(f"- 日足: {meta['prices']['cal_n']} 営業日({meta['prices']['cal_min']}〜{meta['prices']['cal_max']})、{meta['prices']['codes']:,} 銘柄コード。"
       f"期間の終わりより10日以上前に値が途切れる銘柄 {meta['prices']['codes_ending_early']:,}(上場廃止等)、期間の途中から始まる銘柄 {meta['prices']['codes_starting_late']:,}(新規上場等)。")
-    A("- TOPIX の代用(プライム全銘柄の時価総額加重・配当抜き)と TOPIX連動ETF の日次リターンの相関: "
-      + "、".join(f"{k[:4]} {v['corr']:.4f}(期間騰落 ETF {pct(v['cum_etf'],1)} / 代用 {pct(v['cum_bench'],1)})" for k, v in meta["prices"]["etf_corr"].items()) + "。")
+    A(f"- 超過リターンの基準は TOPIX(配当なし)。{meta['prices']['topix_first']:.2f} → {meta['prices']['topix_last']:.2f}、営業日のうち TOPIX が欠けている日 {meta['prices']['topix_missing_days']}。")
     A("\n標本の絞り込み:\n\n| 段階 | 件数 |\n|---|---:|")
     for k, v in meta["funnel"].items():
         A(f"| {k} | {v:,} |")
     A("\n株価側で落ちた理由: " + "、".join(f"{k or '(問題なし)'} {v:,}" for k, v in meta["px_note"].items()) + "。")
     A("H2 の売りの理由: " + "、".join(f"{k} {v:,}" for k, v in meta["exit_reason_h2"].items()) + "。")
     A("b_main の出どころ(半期|種類): " + "、".join(f"{k} {v:,}" for k, v in meta["b_main_src"].items()) + "。\n")
-    A("決算期別の件数(H1対象 = 次の決算短信あり / H2対象 = リターンあり):\n\n| 半期 | 決算期(開示日の四半期) | 候補 | H1対象 | H2対象 | 1Q | 2Q | 3Q | 上方修正率 | 下方修正率 | 開示日の数 |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
-    for (h, s), g in ev.groupby(["half", "season"]):
+    A("年別の件数(H1対象 = 次の決算短信あり / H2対象 = リターンあり):\n\n| 期間 | 開示年 | 候補 | H1対象 | H2対象 | 1Q | 2Q | 3Q | 上方修正率 | 下方修正率 | 決算期(暦四半期)の数 |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for (h, s), g in ev.groupby(["half", "year"], sort=False):
         if h not in halves:
             A(f"| {h} | {s} | {len(g):,} | (未集計) | | | | | | | |"); continue
         g1 = g[g["has_next"]]
-        A(f"| {h} | {s} | {len(g):,} | {len(g1):,} | {g['r_close'].notna().sum():,} | {(g['CurPerType']=='1Q').sum():,} | {(g['CurPerType']=='2Q').sum():,} | {(g['CurPerType']=='3Q').sum():,} | {rate(g1['UP'].mean())} | {rate(g1['DOWN'].mean())} | {g['DiscDate'].nunique()} |")
-    A("\n五分位の境界(前半の分布で決定、後半にそのまま適用):\n\n| 信号 | 20% | 40% | 60% | 80% |\n|---|---:|---:|---:|---:|")
+        A(f"| {h} | {s} | {len(g):,} | {len(g1):,} | {g['r_close'].notna().sum():,} | {(g['CurPerType']=='1Q').sum():,} | {(g['CurPerType']=='2Q').sum():,} | {(g['CurPerType']=='3Q').sum():,} | {rate(g1['UP'].mean())} | {rate(g1['DOWN'].mean())} | {g['season'].nunique()} |")
+    A("\n五分位の境界(学習期間の分布で決定、確認・最終にそのまま適用):\n\n| 信号 | 20% | 40% | 60% | 80% |\n|---|---:|---:|---:|---:|")
     for s in SIG:
         A(f"| {SIG[s]} | " + " | ".join(f"{v:+.3f}" for v in edges[s]) + " |")
     A("")
@@ -186,7 +211,7 @@ def main():
                 d = ev[(ev["half"] == h) & ev["has_next"]]
                 A(f"### {SIG[s]} — {h}\n"); A(h1_table(d, "q_" + s)); A("\n" + h1_tests(d, "q_" + s) + "\n")
     A("## C. H2: 翌営業日引けで買い、上方修正か次の決算の後の最初の引けで売る\n")
-    A("超過リターンは TOPIX 代用(プライム時価総額加重・配当抜き)に対して。個別株も配当抜き。上下0.5%点で打ち切り。\n")
+    A("超過リターンは TOPIX(配当なし)に対して。個別株も配当抜き。上下0.5%点で打ち切り。\n")
     for s in ["x_main", "x_ind", "x_flat"]:
         for h in halves:
             d = ev[(ev["half"] == h) & ev["r_close"].notna()]
@@ -197,7 +222,7 @@ def main():
 
     A("## D. x_main の内訳(後から良い区分を選ばない。全部出す)\n")
     def breakdown(by, order=None):
-        rows = ["| 半期 | 区分 | 件数(H1) | 上方修正率 全体 | Q5 | Q1 | Q5−Q1〜Q4 (t) | 件数(H2) | 保有超過 全体 | Q5 平均 (t) | Q5 控除後 | Q5−Q1 (t) |", "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        rows = ["| 期間 | 区分 | 件数(H1) | 上方修正率 全体 | Q5 | Q1 | Q5−Q1〜Q4 (t) | 件数(H2) | 保有超過 全体 | Q5 平均 (t) | Q5 控除後 | Q5−Q1 (t) |", "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for h in halves:
             dd = ev[ev["half"] == h]
             keys = order or sorted(dd[by].dropna().unique())
@@ -214,8 +239,8 @@ def main():
                 rows.append(f"| {h} | {k} | {len(g1):,} | {rate(g1['UP'].mean())} | {rate(g1[g1['q_x_main']==5]['UP'].mean())} | {rate(g1[g1['q_x_main']==1]['UP'].mean())} | {da*100:+.1f}pt ({tf(ta)}) | {len(g2):,} | {pct(g2['r_close'].mean())} | {pct(m5)} ({tf(t5)}) | {pct((q5['r_close']-q5['cost_rt']).mean())} | {pct(d15)} ({tf(t15)}) |")
         return "\n".join(rows)
     for by, lab, order in [("CurPerType", "四半期種別", ["1Q", "2Q", "3Q"]), ("size", "売買代金(開示前20営業日の中央値)", SIZE_LABELS),
-                           ("season", "決算期", None), ("simul", "その短信での同時修正(営業利益予想)", ["none", "up", "down"]),
-                           ("b_main_src", "基準の出どころ", ["自社前年", "業種", "25/50/75"])]:
+                           ("cap", "時価総額(開示前営業日)", CAP_LABELS), ("year", "開示年", None), ("simul", "その短信での同時修正(営業利益予想)", ["none", "up", "down"]),
+                           ("b_main_src", "基準の出どころ", ["自社過去", "業種", "25/50/75"])]:
         A(f"### {lab}別\n"); A(breakdown(by, order)); A("")
     A("### ストップ高の日に買いが当たる件数(仕様外の確認)\n")
     for h in halves:
@@ -231,7 +256,7 @@ def main():
             d1 = ev[(ev["half"] == h) & ev["has_next"]]; d2 = ev[(ev["half"] == h) & ev["r_close"].notna()]
             A(f"### {SIG[s]} — {h}\n"); A(h1_table(d1, "q_" + s)); A("\n" + h1_tests(d1, "q_" + s) + "\n"); A(h2_table(d2, "q_" + s)); A("\n" + h2_tests(d2, "q_" + s) + "\n")
     A("### 同時回帰(説明変数は決算期内の百分位 −0.5。係数は「最下位→最上位」の差に相当)\n")
-    A("| 半期 | 目的変数 | 件数 | x_main (t) | C1 モメンタム (t) | C2 初日反応 (t) | x_main 単独 (t) |\n|---|---|---:|---:|---:|---:|---:|")
+    A("| 期間 | 目的変数 | 件数 | x_main (t) | C1 モメンタム (t) | C2 初日反応 (t) | x_main 単独 (t) |\n|---|---|---:|---:|---:|---:|---:|")
     for h in halves:
         for yc, lab, cl, sub in [("UP", "上方修正(確率)", "DiscDate", "has_next"), ("r_close", "保有超過リターン", "buy_date", None)]:
             d = ev[ev["half"] == h]
@@ -244,7 +269,7 @@ def main():
             f = (lambda v: f"{v*100:+.1f}pt") if yc == "UP" else pct
             A(f"| {h} | {lab} | {n:,} | {f(b[1])} ({tf(t[1])}) | {f(b[2])} ({tf(t[2])}) | {f(b[3])} ({tf(t[3])}) | {f(b1[1])} ({tf(t1[1])}) |")
     A("\n### 対照の上位半分/下位半分の中での x_main Q5 − Q1\n")
-    A("| 半期 | 条件 | 上方修正率 Q5−Q1 (t) | 件数 | 保有超過 Q5−Q1 (t) | 件数 |\n|---|---|---:|---:|---:|---:|")
+    A("| 期間 | 条件 | 上方修正率 Q5−Q1 (t) | 件数 | 保有超過 Q5−Q1 (t) | 件数 |\n|---|---|---:|---:|---:|---:|")
     for h in halves:
         for s, lab in [("rk_mom60", "モメンタム"), ("rk_react", "初日反応")]:
             for hi in [True, False]:

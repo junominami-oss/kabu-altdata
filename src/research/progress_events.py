@@ -138,7 +138,7 @@ def main():
             b_firm[i] = np.median(v); n_firm[i] = len(v)
     q["b_firm"] = b_firm; q["n_firm"] = n_firm
     q["b_main"] = q["b_firm"].fillna(q["b_ind"])
-    q["b_main_src"] = np.where(q["b_firm"].notna(), "自社前年", np.where(q["b_ind_raw"].notna(), "業種", "25/50/75"))
+    q["b_main_src"] = np.where(q["b_firm"].notna(), "自社過去", np.where(q["b_ind_raw"].notna(), "業種", "25/50/75"))
     for k in ["flat", "ind", "main"]:
         q[f"x_{k}"] = q["p"] - q[f"b_{k}"]
 
