@@ -150,7 +150,7 @@ def run(a):
     cfg = json.loads((ML / "config.json").read_text())
     base_run = a.run
     stageA = base_run.startswith("A")
-    with_j = base_run == "CJ"
+    with_j = base_run.startswith("CJ")
     start_idx = np.searchsorted(d.cal.values, np.datetime64("2017-01-01")) + (0 if not base_run.startswith("C") else 0) if base_run.startswith("C") else 250
     feats = feature_list(a.drop, with_j)
     name = base_run + (f"_drop{a.drop}" if a.drop else "")

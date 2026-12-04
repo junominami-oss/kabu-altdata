@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import lightgbm as lgb
 from .common import ML, ROOT, HORIZONS, LIQ_LABELS, COST_BINS, week_ends
-from .train import Data, feature_list, xs_rank, LGB_BASE
+from .train import Data, feature_list, xs_ret_label, LGB_BASE
 
 
 def main():
@@ -33,7 +33,7 @@ def main():
         X, t, j, m = d.load(we, feats)
         cat = [feats.index("sector")]
         for h in need:
-            lab = xs_rank(d.label(("yn" if cfg["label"] == "yn" else "y") + str(h), we, m), t)
+            lab = xs_ret_label(d.label("yn" + str(h), we, m), t)      # 主モデル B2 と同じラベル
             ok = np.isfinite(lab)
             mdl = lgb.train(dict(LGB_BASE, num_leaves=cfg["num_leaves"], min_data_in_leaf=cfg["min_data"]),
                             lgb.Dataset(X[ok], lab[ok], categorical_feature=cat), cfg["trees"])
@@ -58,7 +58,7 @@ def main():
     out.to_csv(ML / "daily" / f"{day:%Y%m%d}_{a.set}.csv", index=False)
     L = [f"# ml-v2 日次スコア({day} の引け時点、特徴量セット {a.set})\n",
          "**参考値。** このモデルは4つの関門(未使用期間での再現・コスト控除後プラス・試行回数の割引・模擬取引)を全部は通っていない。売買の根拠にしないこと。"
-         f"検証の結果は `reports/ml-v2.md`。主スコア = LightGBM {H}日(同じ日の全銘柄内の順位を当てるモデルの出力。高いほど上位)。想定約定は翌営業日の引け。\n",
+         f"検証の結果は `reports/ml-v2.md`。主スコア = LightGBM {H}日(業種・規模中立の超過リターンを日ごとに基準化した値を当てるモデル B2 の出力。高いほど上位)。想定約定は翌営業日の引け。\n",
          f"対象 {len(out)} 銘柄(上場後250営業日以上・当日出来高あり)。モデルの学習は {info['trained_to']} までの週次データ。\n"]
     for lab, sub in [("売買代金10億円以上(20日中央値)", out[out["tv20_oku"] >= 10]), ("全銘柄", out)]:
         L.append(f"## 上位 {a.top}: {lab}({len(sub)} 銘柄中)\n")

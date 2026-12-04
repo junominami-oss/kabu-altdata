@@ -2,7 +2,7 @@
 
   python3 -m src.ml.earn --stage tune|confirm|holdout    → reports/ml-v2.earn.<stage>.md
 E1: t = R−2 の特徴量、R−1 引け買い → R 引け売り(実際の発表日を使う=日付の先読みあり)。
-E2: t = R(決算の反応日)の特徴量、t+1 引け → 20/60日。 (i) 主モデル(段階B)のスコア、(ii) 決算行だけで学習した専用モデル、(iii) 初日反応そのもの。
+E2: t = R(決算の反応日)の特徴量、t+1 引け → 20/60日。 (i) 主モデル(B2)のスコア、(ii) 決算行だけで学習した専用モデル、(iii) 初日反応そのもの。
 五分位は「同じ暦月の決算行の中での順位」で切る。t値は暦月ごとの Q5−Q1 の系列から。
 """
 from __future__ import annotations
@@ -83,7 +83,7 @@ def main():
     e1["end_year_ok"] = e1["year"]                    # R がその年のうちに確定
     e1["cost"] = COST_VALS[cband[e1["t"].values, e1["j"].values]]
     X = pair_load(feats, e1["t"].values, e1["j"].values)
-    lab = e1.groupby("ym")["react"].rank(pct=True).values
+    lab = e1.groupby("ym")["react"].transform(lambda x: (x.clip(x.quantile(0.01), x.quantile(0.99)) - x.mean()) / x.std()).values
     e1["model"] = wf_model(e1, X, lab, feats, years)
     for f, nm in [("ret60", "mom60"), ("er_last", "prev"), ("s2a", "s2a"), ("ivol60", "ivol")]:
         e1[nm] = X[:, feats.index(f)]
@@ -109,22 +109,22 @@ def main():
     for h in (20, 60):
         endpos = np.minimum(e2["t"].values + 1 + h, T - 1)
         e2["end_year_ok"] = np.where(e2["t"].values + 1 + h < T, cal.year.values[endpos], 9999)
-        lab = e2.groupby("ym")[f"yn{h}"].rank(pct=True).values
+        lab = e2.groupby("ym")[f"yn{h}"].transform(lambda x: (x.clip(x.quantile(0.01), x.quantile(0.99)) - x.mean()) / x.std()).values
         e2[f"ded{h}"] = wf_model(e2, X, lab, feats, years)
         S = np.full(len(e2), np.nan)
         for Y in years:
-            f = PRED / "B" / f"lgb_h{h}_{Y}.npy"
+            f = PRED / "B2" / f"lgb_h{h}_{Y}.npy"
             if f.exists():
-                days = np.load(PRED / "B" / f"days_{Y}.npy"); P = np.load(f)
+                days = np.load(PRED / "B2" / f"days_{Y}.npy"); P = np.load(f)
                 m = e2["year"].values == Y
                 S[m] = P[np.searchsorted(days, e2["t"].values[m]), e2["j"].values[m]]
         e2[f"main{h}"] = S
         e2["react_s"] = e2["react"]
         W(f"### {h}日\n"); W(hdr); W(sep)
-        for sc, lb_ in [(f"main{h}", "(i) 主モデル(段階B)"), (f"ded{h}", "(ii) 専用 LightGBM"), ("react_s", "(iii) 対照: 初日反応")]:
+        for sc, lb_ in [(f"main{h}", "(i) 主モデル(B2)"), (f"ded{h}", "(ii) 専用 LightGBM"), ("react_s", "(iii) 対照: 初日反応")]:
             qtab(e2, sc, f"y{h}", periods, W, lb_, cost=True)
         W("\n10億円以上のみ\n"); W(hdr); W(sep)
-        for sc, lb_ in [(f"main{h}", "(i) 主モデル(段階B)"), (f"ded{h}", "(ii) 専用 LightGBM"), ("react_s", "(iii) 対照: 初日反応")]:
+        for sc, lb_ in [(f"main{h}", "(i) 主モデル(B2)"), (f"ded{h}", "(ii) 専用 LightGBM"), ("react_s", "(iii) 対照: 初日反応")]:
             qtab(e2[e2["band"] == 2], sc, f"y{h}", periods, W, lb_, cost=True)
         W("")
     (ROOT / "reports" / f"ml-v2.earn.{a.stage}.md").write_text("\n".join(out))

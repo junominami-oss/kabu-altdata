@@ -14,7 +14,7 @@ GROUP_JA = {"P": "P 価格", "L": "L 売買代金", "E": "E 開示イベント",
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--stage", required=True, choices=list(STAGE_END)); ap.add_argument("--pair", default=None)
+    ap = argparse.ArgumentParser(); ap.add_argument("--stage", required=True, choices=list(STAGE_END)); ap.add_argument("--pair", default=None); ap.add_argument("--base", default="A2"); ap.add_argument("--main", default="B2")
     a = ap.parse_args()
     end_year = STAGE_END[a.stage]
     env = Env(end_year)
@@ -84,14 +84,14 @@ def main():
     W(f"# ml-v2 特徴量の重要度とグループ除去({a.stage}: 〜{end_year}年)\n")
     W("## グループを1つ抜いて学習し直したときの IC(段階A = 売買代金上位1,500・週次、20日、yn)\n")
     W("| 抜いたグループ | " + " | ".join(f"{p} IC / 全部入りとの差 (t)" for p in periods) + " |"); W("|---|" + "---|" * len(periods))
-    full = env.scores("A", "lgb", 20); U = np.isfinite(full)
+    full = env.scores(a.base, "lgb", 20); U = np.isfinite(full)
     ic_full = ic_series(env, full, "yn20", we, U)
     W("| (全部入り) | " + " | ".join(f"{num(ic_full.reindex(psel(p)).mean(), 4)}" for p in periods) + " |")
     res = {}
     for g in "PLESM":
-        if not (PRED / f"A_drop{g}").exists():
+        if not (PRED / f"{a.base}_drop{g}").exists():
             continue
-        s = ic_series(env, env.scores(f"A_drop{g}", "lgb", 20), "yn20", we, U)
+        s = ic_series(env, env.scores(f"{a.base}_drop{g}", "lgb", 20), "yn20", we, U)
         cells = []
         for p in periods:
             x = (s - ic_full).reindex(psel(p))
@@ -99,7 +99,7 @@ def main():
             res[f"{g}|{p}"] = [float(s.reindex(psel(p)).mean()), float(x.mean()), float(nw_t(x.values, 4))]
         W(f"| {GROUP_JA[g]} | " + " | ".join(cells) + " |")
     reg = json.loads((ML / "features.json").read_text())
-    for run in ["B"]:
+    for run in [a.main]:
         fi = PRED / run / "importance.json"
         if not fi.exists():
             continue
