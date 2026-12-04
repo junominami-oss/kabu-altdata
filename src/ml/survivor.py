@@ -25,6 +25,7 @@ def load():
         df = pd.DataFrame(rows)[["Date", "Code", "AdjC", "Va", "C"]]
         recs.append(df)
     d = pd.concat(recs)
+    d["AdjC"] = pd.to_numeric(d["AdjC"], errors="coerce").where(lambda x: x > 0); d["Va"] = pd.to_numeric(d["Va"], errors="coerce")
     d = d[d["Code"].str.len() == 5]
     C = d.pivot(index="Date", columns="Code", values="AdjC"); V = d.pivot(index="Date", columns="Code", values="Va")
     C.index = pd.to_datetime(C.index); V.index = C.index
