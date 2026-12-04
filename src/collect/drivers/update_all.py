@@ -15,13 +15,16 @@ import traceback
 
 from .common import log
 
-STEPS = ["appstore", "market", "jepx", "trade", "boj", "jma", "estat_files", "summary"]
+STEPS = ["appstore", "games", "market", "jepx", "trade", "boj", "jma", "estat_files", "summary"]
 
 
 def run(name: str) -> None:
     if name == "appstore":
         from . import appstore
         appstore.main([])
+    elif name == "games":  # Google Play 上位200、App Store 上位200、日次レポート(src/games/、docs/STATE-games.md)
+        from src.games import update
+        update.main([])
     elif name == "market":
         from . import market_yahoo
         market_yahoo.main([])
