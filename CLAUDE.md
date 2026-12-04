@@ -61,3 +61,7 @@
 5. `python -m src.frontier.textmeter`(決算短信の本文メーター。4の後)
 6. `python3 -m src.research.parse_revisions`、`python -m src.collect.drivers.update_all`、J-Quants の差分取得
 docs/frontier.md の測定器が増えたら、ここに追記する。
+
+## 毎月の実行(貿易統計の公表直後。予定日は data/drivers/trade/release_calendar.csv)
+- 公表日の当日か翌日に `python -m src.collect.drivers.update_all` と税関官署別の取得(src/frontier/trade_customs.py)を実行し、取得した最新月のファイルを改訂前の版として snapshots/trade_vintage/YYYYMM_取得日/ に圧縮保存して push する(過去検証は改訂後の値しか無いので、今後の分は公表直後の版を残す)。
+- その後 `python -m src.frontier.customs_nowcast` で reports/frontier-customs-nowcast.md(確度 高・中 の13社の個別監視。参考値)を更新する。
