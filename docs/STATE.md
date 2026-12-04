@@ -28,9 +28,9 @@
 
 | ファイル | 中身 | 状態 |
 |---|---|---|
-| `fins_summary/YYYYMMDD.json.gz` → `fins_summary.parquet` | `/fins/summary?date=`。その日に開示された決算短信・業績予想修正・配当予想修正のサマリー(1開示1行、全銘柄) | 取得中(下の表) |
+| `fins_summary/YYYYMMDD.json.gz` → `fins_summary.parquet` | `/fins/summary?date=`。その日に開示された決算短信・業績予想修正・配当予想修正のサマリー(1開示1行、全銘柄) | **完了** 2016-12-05〜2026-12-03 |
 | `bars_daily/YYYYMMDD.json.gz` → `bars_daily_YYYY.parquet`(年ごと) | `/equities/bars/daily?date=`。全銘柄の日足(1日 約3,800〜4,450行)。**その日に上場していた銘柄が入る=後に上場廃止になった銘柄も含む** | 取得中 |
-| `master/YYYYMMDD.json.gz` → `master.parquet` | `/equities/master?date=`。各月の最初の営業日と期間の両端の銘柄一覧(その時点の市場区分・業種) | 決算サマリーの後に取得 |
+| `master/YYYYMMDD.json.gz` → `master.parquet` | `/equities/master?date=`。各月の最初の営業日と期間の両端の銘柄一覧(その時点の市場区分・業種) | **完了** 121時点 |
 | `topix.json` → `topix.parquet` | `/indices/bars/daily/topix`。TOPIX 四本値(配当なし)、2016-12-05〜 | 取得済み |
 | `calendar.json` | `/markets/calendar`。HolDiv 0=休日、1=営業日、2=半日立会、3=祝日取引のある休日 | 取得済み |
 | `status.csv` | 取得ログ(時刻, 種類, 日付, HTTP, 件数, ページ数, 秒) | |
@@ -54,8 +54,8 @@ parquet は `python3 -m src.collect.jquants --build` で作り直す(json.gz か
 
 | 処理 | PID | ログ | 状態 | 再開コマンド |
 |---|---|---|---|---|
-| 決算サマリー → 銘柄一覧(2016-12-04〜) | 2613 | `logs/jquants.log` | 約35回/分。全2,610平日のうち未取得 約2,100日、約1時間 | `nohup python3 -m src.collect.jquants --what topix,fins,master --interval 1.6 >> logs/jquants.log 2>&1 &` |
-| 日足(古い日付から) | 2464 | `logs/jquants_bars.log` | 1回 約3〜5秒(応答が大きい)=約18回/分。全2,495営業日、約2.3時間。決算サマリーが終わったら `--reverse` の2本目を足す | `nohup python3 -m src.collect.jquants --what bars >> logs/jquants_bars.log 2>&1 &`(2本目: `--what bars --reverse >> logs/jquants_bars2.log`) |
+| 決算サマリー → 銘柄一覧(2016-12-04〜2026-12-03) | (終了) | `logs/jquants.log` | **完了**(17:16 JST。2,610平日、銘柄一覧 121時点) | `nohup python3 -m src.collect.jquants --what topix,fins,master --interval 1.6 >> logs/jquants.log 2>&1 &`(差分だけ取る) |
+| 日足(3本並行: 古い順1本+新しい順2本) | `pgrep -f "jquants --what bars"` | `logs/jquants_bars.log`、`_bars2.log`、`_bars3.log` | 17:17 JST 時点で 1,030/2,495 営業日。3本で約50回/分、残り約30分 | `nohup python3 -m src.collect.jquants --what bars >> logs/jquants_bars.log 2>&1 &` と `nohup python3 -m src.collect.jquants --what bars --reverse --part 0/2 >> logs/jquants_bars2.log 2>&1 &`、同 `--part 1/2 >> logs/jquants_bars3.log` |
 
 - どちらも取得済みの日を飛ばすので、同じコマンドで続きから再開できる。429 は70秒待って1回だけ再試行し、続けば止まる。403 等は再試行せず止まる。
 - **並行させるときは合計で毎分60回未満に**(`--interval` で調整)。

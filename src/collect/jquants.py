@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "jquants"
 INTERVAL = 1.6   # 実測: Standard でも1分間に約70回を超えたところで 429 が出た。全プロセス合計で毎分60回未満に抑える
 REVERSE = False
+PART = (0, 1)
 WAIT_429 = 70
 _last = [0.0]
 
@@ -118,6 +119,7 @@ def fetch_dates(kind, path, dates):
     todo = [x for x in dates if x < today and not (d / f"{x:%Y%m%d}.json.gz").exists()]   # 当日分は未確定なので取らない
     if REVERSE:
         todo = todo[::-1]
+    todo = todo[PART[0]::PART[1]]
     print(f"{kind}: 対象 {len(dates)}日、未取得 {len(todo)}日", flush=True)
     for i, x in enumerate(todo):
         t = time.time()
@@ -212,14 +214,16 @@ def build():
 
 
 def main():
-    global INTERVAL, REVERSE
+    global INTERVAL, REVERSE, PART
     ap = argparse.ArgumentParser()
     ap.add_argument("--what", default="fins,master,bars")
     ap.add_argument("--build", action="store_true")
     ap.add_argument("--interval", type=float, default=INTERVAL, help="リクエスト間隔(秒)。並行する全プロセスの合計で毎分60回未満にする")
     ap.add_argument("--reverse", action="store_true", help="新しい日付から取る(2本目を並行させるとき用)")
+    ap.add_argument("--part", default="0/1", help="k/n: 未取得の日付を n 個おきに分けた k 番目だけ取る(並行用)")
     a = ap.parse_args()
     INTERVAL, REVERSE = a.interval, a.reverse
+    PART = tuple(int(x) for x in a.part.split("/"))
     if a.build:
         build()
         return
