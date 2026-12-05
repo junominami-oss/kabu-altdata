@@ -13,11 +13,18 @@ J-Quants の日足は当日夕方以降に出るので、13時台に流すと前
   約定は判断日の翌営業日の引け。売れない日・買い戻せない日の扱い、コストの仮定もバックテストと同じ。
 - 台帳 12本 = モデル(v1: ml-v2 base / v2: 配当込みラベル T)× 権利落ち10営業日以内の新規売り除外(なし / x10)×
   組み方(i: 貸借内・比率のみ / ii: 買いは全銘柄・比率のみ / cap1000: 資金1,000万円・売り20+買い20・100株単位)。
+- 新規売り停止(2026-12-05 追加。docs/experiments.md の short-v4 節 (1)): 既存の12本は「約定予定日の時点で新規売り停止中の銘柄は建てない」版。
+  判定に使うのは約定日の前日までに分かっている情報だけ: (a) 日証金の申込日別の表の、約定日の前営業日(=判断日)の申込分、
+  (b) 取得日が判断日以上・約定日未満の「制限措置等一覧」(当初実施日 ≤ 約定日)。約定日当日の申込分・当日取得の一覧は使わない。
+  売れない分は short-v3 の fb と同じ扱い(売り側は残りに等配分・上限2%、買い側は減らさない。1,000万円版は次点を繰り上げ)。
+  停止を無視した従来の版は `_ns` を付けて12本残す(比較用)。停止中かどうかは日証金の表の内容なので、`_ns` の銘柄別の台帳と
+  判断ごとの停止リストは data/short/jsf/paper/(git 管理外)に置き、公開側は pnl.csv の日次損益と件数(stop_orders.csv・stop_freeze.csv)だけ。
+  前提に `python3 -m src.short.jsf`(判断日の申込分の表)が加わる。表が無ければ台帳を更新せずに止まる(paper_jsf が jsf の後で流し直す)。
 出力(snapshots/paper/): ledger.csv(注文と約定)、pnl.csv(日次の仮想損益)、positions.csv(現在の建玉)、
   exec_quality.csv(約定日の終値と VWAP 近似の差など)、unit_excluded.csv(単元株・流動性の制約で外れた銘柄)、reports/paper-daily.md
 """
 from __future__ import annotations
-import json, os, sys
+import gzip, hashlib, io, json, os, sys
 from pathlib import Path
 from types import SimpleNamespace
 import numpy as np
@@ -34,7 +41,12 @@ START = pd.Timestamp(os.environ.get("PAPER_START", "2026-12-04"))
 CAP_YEN, K = 1e7, 20
 MODELS = {"v1": "ml-v2 base(Yahoo ラベル、short-v1 で検証したもの)", "v2": "T(配当込みラベル、2017年〜学習)"}
 KINDS = {"i": "理想版(i) 貸借内・比率のみ", "ii": "理想版(ii) 買いは全銘柄・比率のみ", "cap1000": "資金1,000万円(売り20+買い20、100株単位)"}
-BOOKS = [dict(name=f"{m}_{k}{'_x10' if x else ''}", model=m, kind=k, excl=x) for m in MODELS for x in (False, True) for k in KINDS]
+PUB = [dict(name=f"{m}_{k}{'_x10' if x else ''}", model=m, kind=k, excl=x, stop=True) for m in MODELS for x in (False, True) for k in KINDS]
+NS = [dict(b, name=b["name"] + "_ns", stop=False) for b in PUB]          # 停止を無視した従来の版(比較用。銘柄別は非公開側)
+BOOKS = PUB + NS
+JSFD = SH / "jsf"
+LOC = (SNAP / "_private") if os.environ.get("PAPER_DIR") else JSFD / "paper"          # 日証金の表に由来する銘柄別の情報(git 管理外)
+STOPS = LOC / "stops"
 BAND = ["1億円未満", "1〜10億円", "10億円以上"]
 LCOL = ["decision_date", "planned_exec_date", "book", "code", "name", "action", "weight", "shares", "status", "exec_date", "exec_price", "note"]
 ACT = {("S", "in"): "新規売り", ("S", "out"): "買い戻し", ("L", "in"): "新規買い", ("L", "out"): "売り"}
@@ -187,6 +199,71 @@ def lots_sim(e, tr):
     return pd.DataFrame(rec), lots
 
 
+# ---------------------------------------------------------------- 新規売り停止(約定日の前日までに分かっている情報だけ)
+def _sha(codes):
+    return hashlib.sha256(",".join(sorted(codes)).encode()).hexdigest()[:16]
+
+
+def stop_list(dd, dx, D, jsf):
+    """判断日 dd・約定予定日 dx の停止リスト(コードは5桁)。(a) 申込日 dd の表、(b) 取得日が dd 以上 dx 未満の制限措置等一覧。
+    約定日の終値が出た後(D >= dx)は、固定済みのファイルがあればそれを使う。表が無ければ None。"""
+    f = STOPS / f"{dd:%Y%m%d}.csv"
+    if f.exists() and D >= dx:
+        x = pd.read_csv(f, dtype=str)
+        return x, "固定済み"
+    a = jsf[jsf["date"] == dd]
+    if not len(a):
+        if f.exists():
+            return pd.read_csv(f, dtype=str), "固定済み(表が手元に無い)"
+        return None, "表が無い"
+    src = {c + "0": "a" for c in a.loc[a["stop_sell"], "code"]}
+    lf = ""
+    cand = sorted(x for x in (JSFD / "current").glob("*_seigenichiran.csv.gz") if f"{dd:%Y%m%d}" <= x.name[:8] < f"{dx:%Y%m%d}")
+    if cand:
+        txt = gzip.open(cand[-1], "rt", encoding="utf-8").read(); k = txt.find("直近発表")
+        s = pd.read_csv(io.StringIO(txt[k:]), dtype=str, keep_default_na=False)
+        s = s[(s["実施措置"].isin(["申込停止", "申込制限"])) & s["実施内容"].str.contains("新規売り") & (pd.to_datetime(s["通知日・実施日"], errors="coerce") <= dx)]
+        lf = cand[-1].name[:8]
+        for c in s["銘柄コード"]:
+            src[c + "0"] = "ab" if src.get(c + "0") in ("a", "ab") else "b"
+    x = pd.DataFrame({"code": list(src), "src": list(src.values())}).sort_values("code")
+    x["table_date"] = str(dd.date()); x["list_fetch"] = lf
+    STOPS.mkdir(parents=True, exist_ok=True); x.to_csv(f, index=False)
+    return x, "作成"
+
+
+def stop_matrix(env, e, decs, tdays, D):
+    """STOPK[約定日の行] = 停止リスト。公開側には件数とハッシュだけ(stop_freeze.csv)。"""
+    fj = JSFD / "jsf_daily.parquet"
+    jsf = pd.read_parquet(fj, columns=["date", "code", "market", "stop_sell"]) if fj.exists() else pd.DataFrame(columns=["date", "code", "market", "stop_sell"])
+    jsf = jsf[(jsf["market"] == "東証") & (jsf["date"] >= min(decs))]
+    cidx = pd.Index(env.codes); K = np.zeros((e.T, e.N), bool); rows = []; warn = []
+    ff = SNAP / "stop_freeze.csv"; old = pd.read_csv(ff, dtype=str).set_index("decision_date") if ff.exists() else None
+    for dd in sorted(decs):
+        dx = tdays[tdays > dd][0]
+        x, how = stop_list(dd, dx, D, jsf)
+        if x is None:
+            return None, f"{dd.date()} 判断分: 日証金の申込日 {dd.date()} の表が無い(`python3 -m src.short.jsf` を先に流す。過去分は `--backfill`)", None
+        t = int(np.searchsorted(e.cal.values, np.datetime64(dd)))
+        jj = cidx.get_indexer(x["code"]); K[t + 1, jj[jj >= 0]] = True
+        h = _sha(x["code"]); lf = x["list_fetch"].iloc[0] if len(x) and isinstance(x["list_fetch"].iloc[0], str) else ""
+        if old is not None and str(dd.date()) in old.index and old.loc[str(dd.date()), "final"] == "True" and old.loc[str(dd.date()), "sha"] != h:
+            warn.append(f"{dd.date()} 判断分の停止リストが、約定時に固定したもの(ハッシュ {old.loc[str(dd.date()), 'sha']})と一致しない({h})。固定したファイルが失われ、表から作り直した")
+        rows.append(dict(decision_date=str(dd.date()), exec_date=str(dx.date()), table_date=str(dd.date()), list_fetch=lf, n_table=int(x["src"].isin(["a", "ab"]).sum()),
+                         n_list_only=int((x["src"] == "b").sum()), n_total=len(x), n_in_universe=int((jj >= 0).sum()), sha=h, final=str(bool(D >= dx)), how=how))
+    pd.DataFrame(rows).to_csv(ff, index=False)
+    return K, warn, pd.DataFrame(rows)
+
+
+def cap_elig(e, s, el, univ_l, K_stop, decs_t):
+    """資金1,000万円版: 停止中で未保有の銘柄を順位づけから外す(次点が繰り上がる)。保有中かどうかは、その判断日までを回して決める。"""
+    el = el.copy()
+    for t in sorted(decs_t):
+        _, _, (sb, _) = run_capture(e, S=s, elig_s=el, univ_l=univ_l, hedge=False, K=K, K_l=K, end=t + 1)
+        el[t] &= ~(K_stop[t + 1] & ~(sb.w > 1e-12))
+    return el
+
+
 def replay(p, tdays):
     files = sorted(DEC.glob("*.csv.gz"))
     if not files:
@@ -208,18 +285,32 @@ def replay(p, tdays):
         per = CAP_YEN / K
         AFF[t, j[ok]] = ((100 * sc["close"] <= per * 1.2) & (per <= 0.01 * sc["tv20"].fillna(0))).values[ok]
         dec[dd] = sc.set_index("code")
+    STOPK, warn, frz = stop_matrix(env, e, list(dec), tdays, D)
+    if STOPK is None:
+        return warn
+    e_stop = SimpleNamespace(**vars(e)); e_stop.can_short = e.can_short & ~STOPK
+    dts = [int(np.searchsorted(e.cal.values, np.datetime64(dd))) for dd in dec]
     out = {}
     for b in BOOKS:
         s = S[b["model"]]; has = np.isfinite(s); tk = TK & has
+        ee = e_stop if b["stop"] else e
         kw = dict(elig_s=tk, univ_l=tk if b["kind"] == "i" else has, hedge=False, excl=X10 if b["excl"] else None)
         if b["kind"] == "cap1000":
             kw.update(elig_s=tk & AFF, univ_l=has & AFF, K=K, K_l=K)
-        df, tr, (sb, lb) = run_capture(e, S=s, **kw)
+            if b["stop"]:
+                kw["elig_s"] = cap_elig(ee, s, tk & AFF, has & AFF, STOPK, dts) if not b["excl"] else None
+                if kw["elig_s"] is None:                      # x10 版は excl も効かせて保有を決める
+                    el = (tk & AFF).copy()
+                    for t in sorted(dts):
+                        _, _, (sb_, _) = run_capture(ee, S=s, elig_s=el, univ_l=has & AFF, hedge=False, excl=X10, K=K, K_l=K, end=t + 1)
+                        el[t] &= ~(STOPK[t + 1] & ~(sb_.w > 1e-12))
+                    kw["elig_s"] = el
+        df, tr, (sb, lb) = run_capture(ee, S=s, **kw)
         o = dict(df=df[df["d"] < e.Treal].copy(), tr=tr, w_s=sb.w.copy(), w_l=lb.w.copy())
         if b["kind"] == "cap1000":
             o["yen"], o["lots"] = lots_sim(e, tr)
         out[b["name"]] = o
-    return SimpleNamespace(env=env, e=e, D=D, nxt=nxt, dec=dec, out=out, last_dec=max(dec))
+    return SimpleNamespace(env=env, e=e, D=D, nxt=nxt, dec=dec, out=out, last_dec=max(dec), STOPK=STOPK, warn=warn, frz=frz)
 
 
 # ---------------------------------------------------------------- 台帳
@@ -256,8 +347,8 @@ def why_blocked(e, j, d, action):
     return "不明"
 
 
-def update_ledger(rp, ev):
-    e = rp.e; nm = names(); f = SNAP / "ledger.csv"
+def update_ledger(rp, ev, f=None):
+    e = rp.e; nm = names(); f = f or SNAP / "ledger.csv"
     led = pd.read_csv(f, dtype=str) if f.exists() else pd.DataFrame(columns=LCOL)
     key = lambda book, code, action, date: f"{book}|{code}|{action}|{date}"
     done = {key(r.book, r.code, r.action, r.date): r for r in ev[~ev["pending"]].itertuples()} if len(ev) else {}
@@ -329,10 +420,10 @@ def write_pnl(rp):
     return pn
 
 
-def write_positions(rp, ev):
+def write_positions(rp, ev, books=None, f=None):
     """想定約定後(未約定の注文が全部約定したと仮定)の建玉。status で保有中/建て予定/手仕舞い予定を区別。"""
     e = rp.e; nm = names(); sc = rp.dec[rp.last_dec]; md, mg = margin_latest(); rows = []
-    for b in BOOKS:
+    for b in (books or PUB):
         o = rp.out[b["name"]]; lots = o.get("lots", {})
         pe = ev[(ev["book"] == b["name"]) & ev["pending"]] if len(ev) else ev
         pin = set(pe[pe["io"] == "in"]["code"]) if len(pe) else set(); pout = set(pe[pe["io"] == "out"]["code"]) if len(pe) else set()
@@ -353,8 +444,28 @@ def write_positions(rp, ev):
         for m in MODELS:
             pc = sc[f"score_{m}"].rank(pct=True)
             mk = ps["book"].str.startswith(m); ps.loc[mk, "score_pct"] = ps.loc[mk, "code"].map(pc).round(4).values
-    ps.to_csv(SNAP / "positions.csv", index=False)
+    ps.to_csv(f or SNAP / "positions.csv", index=False)
     return ps, md
+
+
+def stop_orders(rp, ev_all):
+    """直近の判断の未約定の注文について、停止で外れた件数を台帳ごとに数える(公開するのは件数だけ)。過去の判断の行は残す。"""
+    f = SNAP / "stop_orders.csv"; e = rp.e
+    cols = ["decision_date", "exec_date", "book", "n_new_short_ns", "n_stopped", "n_new_short", "n_filled_in", "w_per_short", "gross_short", "n_new_long", "n_cover", "n_sell"]
+    old = pd.read_csv(f, dtype={"decision_date": str}) if f.exists() else pd.DataFrame(columns=cols)
+    pe = ev_all[ev_all["pending"]] if len(ev_all) else ev_all
+    if not len(pe):
+        return old
+    cidx = pd.Index(rp.env.codes); stopped = set(cidx[rp.STOPK[e.Treal]]); rows = []
+    for b in PUB:
+        x = pe[pe["book"] == b["name"]]; y = pe[pe["book"] == b["name"] + "_ns"]
+        a = set(x[x["action"] == "新規売り"]["code"]); n = set(y[y["action"] == "新規売り"]["code"])
+        rows.append(dict(decision_date=str(rp.last_dec.date()), exec_date=str(rp.nxt.date()), book=b["name"], n_new_short_ns=len(n), n_stopped=len(n & stopped), n_new_short=len(a),
+                         n_filled_in=len(a - n), w_per_short=float(x[x["action"] == "新規売り"]["weight"].mean()) if len(a) else np.nan, gross_short=float(rp.out[b["name"]]["w_s"].sum()),
+                         n_new_long=int((x["action"] == "新規買い").sum()), n_cover=int((x["action"] == "買い戻し").sum()), n_sell=int((x["action"] == "売り").sum())))
+    so = pd.concat([old[old["decision_date"] != str(rp.last_dec.date())], pd.DataFrame(rows)], ignore_index=True)[cols]
+    so.to_csv(f, index=False, float_format="%.6g")
+    return so
 
 
 # ---------------------------------------------------------------- バックテスト側の比較値
@@ -376,7 +487,7 @@ def write_ref():
 
 
 # ---------------------------------------------------------------- レポート
-def report(rp, ev, led, pn, ps, md, q, msg):
+def report(rp, ev, led, pn, ps, md, q, msg, so=None):
     cfg = json.loads((SNAP / "config.json").read_text()) if (SNAP / "config.json").exists() else {}
     main = cfg.get("main_model", "v2"); mx = "_x10" if cfg.get("main_excl", False) else ""
     ref = json.loads((SNAP / "backtest_ref.json").read_text()) if (SNAP / "backtest_ref.json").exists() else {}
@@ -385,14 +496,16 @@ def report(rp, ev, led, pn, ps, md, q, msg):
     W(f"# S2 模擬取引の台帳({rp.D.date()} の引け時点)\n")
     W("**発注は一切していない。仮想の建玉と損益の記録。** 4つの関門のうち関門4(模擬取引)の準備で、売買の根拠にしない。"
       "規則は検証 S2 と同じ(週の最終営業日のスコアで判断、翌営業日の引けで約定を想定、スプレッド片道 0.5/0.3/0.1%・貸株料 年1.15%・配当相当額は全額)。"
-      "損益は J-Quants の実際の終値で計算した仮想値で、引けの板・実際の約定・逆日歩は入っていない。検証は `reports/short-v2.md`、規則は `docs/experiments.md` の short-v2 節。\n")
+      "損益は J-Quants の実際の終値で計算した仮想値で、引けの板・実際の約定・逆日歩は入っていない(逆日歩は `reports/short-v3-paper.md` に別に積む)。検証は `reports/short-v2.md`・`reports/short-v3.md`、規則は `docs/experiments.md` の short-v2 節と short-v4 節 (1)。\n")
+    W("**2026-12-05 に台帳を作り直した**: 約定予定日の時点で新規売り停止(日証金の申込停止)中の銘柄は建てない版にした。初回(12-04 判断・12-07 引け約定)がまだ約定前で、損益が1日も出ていない時点の作り直しなので、過去の成績は書き換えていない(作り直す前の未約定の台帳は git の履歴 74e3c56 にある)。"
+      "停止を無視した従来の版は `_ns` として損益だけ並べる(銘柄別は日証金の表の内容が分かってしまうので公開しない)。\n")
     W(f"- 台帳の開始: 最初の判断日 {min(rp.dec).date()}。直近の判断日 {rp.last_dec.date()}。J-Quants 日足の最終日 {rp.D.date()}。次の想定約定日 {rp.nxt.date()}(引け)。")
     W(f"- 主に見る台帳: **{main}{mx}**({MODELS[main]}、権利落ち10営業日以内の新規売り除外 {'あり' if mx else 'なし'})。{cfg.get('reason', '')}")
     if msg:
         W(f"- 今回の実行: {msg}")
     W("\n## 1. 台帳ごとの状態\n")
     W("| 台帳 | モデル | 除外 | 組み方 | 建玉 売/買(想定約定後) | 未約定の注文(新規売り/買い戻し/新規買い/売り) | 実データの日数 | 累積の仮想損益 | 仮想評価額(1,000万円版) |"); W("|---|---|---|---|---|---|---|---|---|")
-    for b in BOOKS:
+    for b in PUB:
         o = rp.out[b["name"]]; x = ps[ps["book"] == b["name"]] if len(ps) else ps
         pe = ev[(ev["book"] == b["name"]) & ev["pending"]] if len(ev) else ev
         cnt = [int((pe["action"] == a).sum()) if len(pe) else 0 for a in ("新規売り", "買い戻し", "新規買い", "売り")]
@@ -402,6 +515,24 @@ def report(rp, ev, led, pn, ps, md, q, msg):
         W(f"| {b['name']} | {b['model']} | {'あり' if b['excl'] else 'なし'} | {KINDS[b['kind']]} | {int((live['side'] == '売り').sum()) if len(live) else 0} / {int((live['side'] == '買い').sum()) if len(live) else 0} | "
           f"{cnt[0]} / {cnt[1]} / {cnt[2]} / {cnt[3]} | {nd if nd > 0 else 0} | {pct(cum) if nd > 0 else '—(約定前)'} | {yen} |")
     W("\n「実データの日数」は最初の想定約定日以降で J-Quants の終値が出ている日数。0 のあいだは損益は無い。")
+    # 1b. 新規売り停止
+    W("\n## 1b. 新規売り停止の反映(件数だけ。銘柄別は公開しない)\n")
+    fz = rp.frz.iloc[-1]
+    W(f"- 停止の判定に使った情報(直近の判断 {fz['decision_date']}、約定予定日 {fz['exec_date']}): (a) 日証金の申込日 {fz['table_date']}(約定日の前営業日)の表で申込停止(新規売り)の {fz['n_table']} 銘柄"
+      + (f"、(b) {fz['list_fetch'][:4]}-{fz['list_fetch'][4:6]}-{fz['list_fetch'][6:]}(UTC)に取得した制限措置等一覧で当初実施日が約定日以前の申込停止(新規売り)のうち (a) に無い {fz['n_list_only']} 銘柄" if fz["list_fetch"] else "、(b) 約定日より前に取得した制限措置等一覧は無い")
+      + f"。合計 {fz['n_total']} 銘柄(うち J-Quants のコードに対応 {fz['n_in_universe']})。**約定日当日の申込分の表・当日取得の一覧は使っていない**(当日の夕方以降にしか確定しないため)。約定日に新しく始まる停止のうち (b) の取得後に通知されたものは漏れ、約定日に解除される停止は見送りになる(過去の表では、停止中の銘柄・日の 99.2% は前営業日も停止中)。")
+    W("- 売れない分の扱いは short-v3 の再集計(fb)と同じ: 停止中は新規売り・売り増しをしない。売り側は残りの銘柄に等配分(1銘柄 上限2%)、買い側は減らさない。資金1,000万円版は停止中で未保有の銘柄を順位から外し、次点を繰り上げる(売り20銘柄を保つ)。保有中に停止になった建玉は買い戻さない。")
+    if rp.warn:
+        W("- **注意**: " + " / ".join(rp.warn))
+    if so is not None and len(so):
+        W("\n| 判断日 | 約定予定日 | 台帳 | 停止を無視した場合の新規売り | うち停止中(建てない) | 建てる新規売り | うち繰り上げ | 1銘柄の比率 | 売り側の合計(約定後) | 新規買い | 買い戻し / 売り |"); W("|---|---|---|---|---|---|---|---|---|---|---|")
+        for r in so.tail(len(PUB) * 2).itertuples():
+            W(f"| {r.decision_date} | {r.exec_date} | {r.book} | {r.n_new_short_ns} | {r.n_stopped} | **{r.n_new_short}** | {r.n_filled_in} | {r.w_per_short * 100:.3f}% | {r.gross_short * 100:.1f}% | {r.n_new_long} | {r.n_cover} / {r.n_sell} |")
+        W("\n全判断日の記録は `snapshots/paper/stop_orders.csv`。停止リストの件数とハッシュは `snapshots/paper/stop_freeze.csv`(リスト本体は data/short/jsf/paper/stops/、git 管理外)。")
+    W("\n停止を無視した版(`_ns`)との損益の比較(累積。約定前は —):\n"); W("| 台帳 | 停止中は建てない(主) | 停止を無視(_ns) | 差 |"); W("|---|---|---|---|")
+    for b in PUB:
+        c1 = (1 + rp.out[b["name"]]["df"]["ret"]).prod() - 1 if nd > 0 else np.nan; c0 = (1 + rp.out[b["name"] + "_ns"]["df"]["ret"]).prod() - 1 if nd > 0 else np.nan
+        W(f"| {b['name']} | {pct(c1)} | {pct(c0)} | {pct(c1 - c0) if nd > 0 else '—'} |")
     # 2. 主台帳(資金1,000万円版)
     bn = f"{main}_cap1000{mx}"; x = ps[ps["book"] == bn] if len(ps) else ps
     W(f"\n## 2. 今日の仮の建玉: `{bn}`(資金1,000万円、売り20+買い20、100株単位)\n")
@@ -433,7 +564,7 @@ def report(rp, ev, led, pn, ps, md, q, msg):
     W(f"\n## 4. 入れ替え(未約定の注文。想定約定日 {rp.nxt.date()} の引け)\n")
     pe = led[led["status"] == "未約定"]
     W("| 台帳 | 新規売り | 買い戻し | 新規買い | 売り |"); W("|---|---|---|---|---|")
-    for b in BOOKS:
+    for b in PUB:
         y = pe[pe["book"] == b["name"]]
         W(f"| {b['name']} | " + " | ".join(str(int((y["action"] == a).sum())) for a in ("新規売り", "買い戻し", "新規買い", "売り")) + " |")
     x10only = ""
@@ -470,11 +601,11 @@ def report(rp, ev, led, pn, ps, md, q, msg):
         W("\n呼値から見た下限(半呼値÷株価。通常銘柄の呼値表で計算。気配が1呼値の幅しか無い場合の片道コストで、これより良くはならない)が仮定のスプレッドを超える建玉: "
           + " / ".join(f"{bn} {int((g['half_tick'] > g['assumed_cost']).sum())}/{len(g)}(半呼値の中央値 {g['half_tick'].median() * 100:.2f}%)" for bn, g in ps[ps["book"].str.startswith(main) & ~ps["book"].str.contains("x10")].groupby("book"))
           + "。太字の銘柄(低位株)は仮定のコストでは約定できない。バックテスト全体では建玉の2〜3%(1,000万円版は5〜9%)が該当し、年 0.3〜0.5 ポイント(同 1〜2 ポイント)の追加コストに当たる(`python3 -m src.short.v2_tick`)。")
-    W("\n**未取得(入手先が未接続)**: 逆日歩(品貸料)の実績、貸株の申込停止(売り禁)、増担保・日々公表などの規制。候補は日本証券金融の貸借取引情報(品貸料率・申込停止の一覧)と JPX の規制銘柄一覧。どちらも接続許可を取っていないので、この台帳の損益には入っていない(売り方に不利な方向の漏れ)。週次信用残(J-Quants)から信用倍率だけ付けている。")
+    W("\n**入っているもの・いないもの**: 日証金の新規売り停止は建てる・建てないの判断に入れた(1b)。逆日歩(品貸料)は損益に入れず、`python3 -m src.short.paper_jsf` が `reports/short-v3-paper.md` に別に積む。証券会社ごとの在庫による売り禁、増担保・日々公表などの取引所の規制、一般信用は入っていない(売り方に不利な方向の漏れ)。週次信用残(J-Quants)から信用倍率だけ付けている。")
     # 7. バックテストとの比較
     W("\n## 7. バックテストの同じ長さの期間との比較\n")
     W("| 台帳 | 模擬: 実データの日数 | 模擬: 累積 | 模擬: スプレッド累計 | バックテスト(2022〜2026)の同じ日数の平均 | 同 90%の範囲(正規近似) | バックテストの版 | 週次の平均÷標準偏差から、t=2 に要る週数 |"); W("|---|---|---|---|---|---|---|---|")
-    for b in BOOKS:
+    for b in PUB:
         o = rp.out[b["name"]]; r = ref.get(b["name"]); n = len(o["df"]) - 1 if len(o["df"]) else 0
         x = o["df"].iloc[1:] if len(o["df"]) > 1 else o["df"].iloc[:0]
         cum = (1 + x["ret"]).prod() - 1 if n > 0 else np.nan
@@ -482,7 +613,8 @@ def report(rp, ev, led, pn, ps, md, q, msg):
             mu, sd = r["d_mean"] * max(n, 0), r["d_std"] * np.sqrt(max(n, 0))
             W(f"| {b['name']} | {max(n, 0)} | {pct(cum) if n > 0 else '—'} | {pct(-x['spread'].sum()) if n > 0 else '—'} | {pct(mu) if n > 0 else '—'} | " + (f"{pct(mu - 1.645 * sd)} 〜 {pct(mu + 1.645 * sd)}" if n > 0 else "—")
               + f" | {r['run']}(年率 {pct(r['ann'], 1)}、週次 平均 {pct(r['w_mean'], 2)}・標準偏差 {pct(r['w_std'], 2)}) | {'—' if not r.get('weeks_for_t2') else f'{r["weeks_for_t2"]:.0f}'} |")
-    W("\n- 最初の約定日は建てるだけでスプレッドを払うので、初日はスプレッド分のマイナスから始まる(バックテストの平均には定常状態の回転しか入っていない)。")
+    W("\n- バックテストの版は停止・逆日歩なし(short-v2)の数字。逆日歩と新規売り停止を入れると (i)(ii) の年率は 1.3〜4.5 ポイント下がる(`reports/short-v3.md`)。")
+    W("- 最初の約定日は建てるだけでスプレッドを払うので、初日はスプレッド分のマイナスから始まる(バックテストの平均には定常状態の回転しか入っていない)。")
     W("- 何週間で何が言えるか: 右端の列のとおり、バックテストどおりの成績でも、損益が偶然でないと言えるまでに 60〜180週かかる。1決算期(13週)では (ii) で期待 +4% に対し 90%の範囲が ±8% で、符号も確定しない。"
       "4〜8週で分かるのは、約定できない注文の頻度、回転とスプレッド支払いがバックテストの水準(週 0.25〜0.3%)と合うか、単元株の制約、信用倍率の分布。")
     W("- この比較で分かるのは「未使用期間でも同じ規則が同じような損益になるか」で、約定コストの仮定が正しいかは分からない(どちらも同じ仮定で計算している)。")
@@ -499,8 +631,17 @@ def main():
     rp = replay(p, tdays)
     if rp is None:
         print("判断日の入力がまだ無い。台帳は空"); return
-    ev = events(rp); led = update_ledger(rp, ev); q = update_quality(led); pn = write_pnl(rp); ps, md = write_positions(rp, ev)
-    report(rp, ev, led, pn, ps, md, q, msg)
+    if isinstance(rp, str):
+        print("**台帳は更新していない**: " + rp); return
+    ev_all = events(rp)
+    pubn = [b["name"] for b in PUB]
+    ev = ev_all[ev_all["book"].isin(pubn)] if len(ev_all) else ev_all
+    ev_ns = ev_all[~ev_all["book"].isin(pubn)] if len(ev_all) else ev_all
+    led = update_ledger(rp, ev); q = update_quality(led); pn = write_pnl(rp); ps, md = write_positions(rp, ev)
+    LOC.mkdir(parents=True, exist_ok=True)
+    update_ledger(rp, ev_ns, LOC / "ledger_ns.csv"); write_positions(rp, ev_ns, NS, LOC / "positions_ns.csv")       # 停止を無視した版の銘柄別は非公開側
+    so = stop_orders(rp, ev_all)
+    report(rp, ev, led, pn, ps, md, q, msg, so)
     print("ledger", len(led), led["status"].value_counts().to_dict(), "pnl rows", len(pn), "positions", len(ps))
 
 

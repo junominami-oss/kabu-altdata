@@ -22,6 +22,8 @@ LOC = JSF / "paper"
 
 
 def main():
+    from . import paper
+    paper.main()          # 停止の表(判断日の申込分)が jsf の後で初めて揃う日があるので、台帳をここで流し直す(同じ入力なら結果は変わらない)
     led = pd.read_csv(SNAP / "ledger.csv", dtype={"code": str})
     j = pd.read_parquet(JSF / "jsf_daily.parquet")
     j = j[j["market"] == "東証"].copy(); j["code"] = j["code"] + "0"; j["date"] = j["date"].dt.strftime("%Y-%m-%d")
@@ -81,7 +83,9 @@ def main():
     # 3. レポート(集計だけ)
     L = ["# 模擬取引の台帳: 逆日歩・新規売り停止(自動生成 `python3 -m src.short.paper_jsf`)\n",
          f"日証金のデータは申込日 {jdates[-1] if jdates else '—'} まで。発注は一切していない。銘柄別の明細は規約上公開できないので data/short/jsf/paper/(git 管理外)にある。"
-         "台帳の損益(pnl.csv)には逆日歩は入っていない。下の fee_ret を引いて読む。\n",
+         "台帳の損益(pnl.csv)には逆日歩は入っていない。下の fee_ret を引いて読む。"
+         "2026-12-05 から台帳は「約定予定日の前日までに分かっている新規売り停止の銘柄は建てない」版なので、下の新規売りは停止中を除いた後の件数(除いた件数は reports/paper-daily.md の 1b)。"
+         "したがって「判断日に停止中」は定義上 0 で、「約定日に停止中」が、前日までの情報では分からなかった停止(約定日に始まったもの)の件数になる。\n",
          "## 判断ごとの新規売りと停止(件数)\n",
          "| 判断日 | 想定約定日 | 台帳 | 新規売り | 判断日に停止中 | 判断日に注意喚起 | 約定日に停止中(=実際には売れない) | その比率の合計 |", "|---|---|---|---|---|---|---|---|"]
     for r in od.itertuples():
