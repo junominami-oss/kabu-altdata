@@ -163,7 +163,7 @@ def main():
             W(f"| {m} | {bl} | " + " | ".join(cell(st(df, tr, q)) for q in PER) + " |")
     # 6. スプレッド感度
     W("\n## 6. スプレッド感度(同じ売買でスプレッドの仮定だけ 1倍 / 1.5倍 / 2倍)\n"); W("| モデル・版 | 倍率 | " + " | ".join(PER) + " |"); W("|---|---|" + "---|" * len(PER))
-    names = [f"{m}_{v}" for m in MODELS for v in VAR] + ["B2_hi", "T_hi", "B2_tk_x10", "B2_all_x10", "T_tk_x10", "T_all_x10", "T_tk_m", "T_all_m"]
+    names = [f"{m}_{v}" for m in MODELS for v in VAR] + ["B2_hi", "T_hi", "B2_tk_x10", "B2_all_x10", "T_tk_x10", "T_all_x10", "T_tk_m", "T_all_m", "B2_cap1000", "T_cap1000"]
     for nm in names:
         df, tr = load(nm)
         for k in (1.0, 1.5, 2.0):
@@ -171,8 +171,8 @@ def main():
             SUM[f"sp{k}_{nm}"] = {q: dict(ann=float(o["ann"]), t=float(o["t"]), dd=float(o["dd"])) for q, o in os_.items()}
             W(f"| {nm} | {k}倍 | " + " | ".join(cell(os_[q], False) for q in PER) + " |")
     # 7. 除外・月次
-    W("\n## 7. 権利落ち除外版(x10)と月次版(m)\n"); W("| モデル・版 | " + " | ".join(PER) + " | スプレッド(年率、3期間) | 建玉件数 |"); W("|---|" + "---|" * (len(PER) + 2))
-    for nm in ["B2_tk", "B2_tk_x10", "B2_all", "B2_all_x10", "T_tk", "T_tk_x10", "T_all", "T_all_x10", "T_tk_m", "T_all_m"]:
+    W("\n## 7. 権利落ち除外版(x10)、月次版(m)、資金1,000万円・売り20+買い20(cap1000。台帳の比較用。関門の判定には使わない)\n"); W("| モデル・版 | " + " | ".join(PER) + " | スプレッド(年率、3期間) | 建玉件数 |"); W("|---|" + "---|" * (len(PER) + 2))
+    for nm in ["B2_tk", "B2_tk_x10", "B2_all", "B2_all_x10", "T_tk", "T_tk_x10", "T_all", "T_all_x10", "T_tk_m", "T_all_m", "B2_cap1000", "B2_cap1000_x10", "T_cap1000", "T_cap1000_x10"]:
         df, tr = load(nm); os_ = {q: st(df, tr, q) for q in PER}
         SUM[nm] = {q: {k: float(o[k]) for k in ("ann", "t", "dd", "spread", "n_tr", "div", "pnl_s", "pnl_l", "vol")} for q, o in os_.items()}
         W(f"| {nm} | " + " | ".join(cell(os_[q]) for q in PER) + " | " + " / ".join(pct(-os_[q]['spread'], 1) for q in P3) + " | " + " / ".join(f"{os_[q]['n_tr']:,}" for q in P3) + " |")
