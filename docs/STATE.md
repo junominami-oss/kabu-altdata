@@ -1,6 +1,6 @@
 # STATE: 現在の状態と次の作業
 
-最終更新: 2026-12-05(short-v2 と台帳の節を追加。それ以外は 2026-12-04 JST 18時ごろ)。実体経済データ(ドライバー)側は `docs/STATE-drivers.md`。ここは開示イベント・株価・検証の分。
+最終更新: 2026-12-05(short-v2・short-v3 と台帳の節を追加。それ以外は 2026-12-04 JST 18時ごろ)。実体経済データ(ドライバー)側は `docs/STATE-drivers.md`。ここは開示イベント・株価・検証の分。
 
 ## できたこと
 
@@ -138,6 +138,14 @@ python3 -m src.research.baseline_revision_drift           # レポート再生�
 - **実弾に進める戦略は無い。S2 を関門4(発注なしの模擬取引)の候補とする。** `python3 -m src.short.daily_candidates`(前提: `src.ml.daily_scores` と `src.short.panel` を流してあること)が `reports/short-daily.md` に売り候補・買い候補を出す(参考値)。週1回(週の最終営業日のスコア)でよい。
 - 次の候補: (a) S2 の模擬取引の記録(引けの約定コスト、逆日歩の実績、売り禁)、(b) 日証金の品貸料(逆日歩)の実績データの入手先を調べて data-catalog に追記、(c) 学習ラベルを J-Quants 株価+配当込みに作り直して権利落ちの影響を除く(廃止銘柄込みにもなる)、(d) 回転を落とした S2(新しい試行。未使用期間は今日以降)。
 - 試行の累計は 187(今回 28)。2022〜2026 は ml-v2・進捗率・今回で使用済み。
+
+## S2 の再検証 第3弾(short-v3: 逆日歩・売り禁)(2026-12-05、`reports/short-v3.md`、表は `reports/short-v3.tables.md`)
+
+- データ: 日本証券金融 www.taisyaku.jp の申込日別・全銘柄 CSV(`src/short/jsf.py`)。**2023-04-03〜**(それより前はサイトに無い)。`data/short/jsf/daily/YYYYMMDD.csv.gz` → `jsf_daily.parquet`。**規約で第三者への複製が禁じられ、リポジトリは公開なので git に入れない**(docs/data-catalog.md 8節)。コンテナを作り直したら `nohup python3 -m src.short.jsf --backfill > logs/jsf_backfill.log 2>&1 &`(約70分・約1,800リクエスト)。
+- 再計算: `python3 -m src.short.v3_s2 && python3 -m src.short.v3_s2 --report`(約3分。前提: data/short/v2/runs と data/ml の予測値、panel、exdiv)。
+- 結果: S2 の売り建玉の逆日歩は年 1.2%(2023-04〜2024)/ 2.0〜2.1%(2025〜2026)。逆日歩+新規売り停止でコスト控除後年率は T −1.3 / −3.7、B2 −2.0 / −4.4 ポイント。T (i) +14.55% / +17.87%、T (ii) +19.61% / +20.59%、B2 (i) +17.39% / +17.04%、B2 (ii) +21.14% / +18.10%。2022〜2026 通しの t は T (ii) 3.78 → 3.43、B2 (ii) 4.13 → 3.66 で関門3 の水準(3.7)を割る。逆日歩の 57% は権利付最終日。x10(権利落ち10営業日以内は新規売りしない)では逆日歩は減らない(払うのは持ち越した建玉)。最下位10%の 16.5% は約定日に新規売り停止中。**実弾に進める戦略は無い。** 試行の累計 215。
+- 台帳: `python3 -m src.short.paper_jsf` が `snapshots/paper/jsf_orders.csv`(判断ごとの新規売りのうち停止中の件数)、`jsf_cost.csv`(台帳別・日次の逆日歩合計)、`reports/short-v3-paper.md` を作る(毎日の実行 8)。銘柄別の明細は `data/short/jsf/paper/`(git 管理外)。初回判断(12-04)の新規売り 221銘柄のうち 40〜42銘柄、資金1,000万円版は 19銘柄中 7〜8銘柄が停止中。
+- 未了・次: (a) 事前の条件を満たしたので台帳の主は「v1・除外あり」(`snapshots/paper/config.json` の `main_excl` を true に。未変更)、(b) paper.py に新規売り停止を入力として渡す(停止中は建てない)、(c)「権利付最終日の前に買い戻す/注意喚起中・逆日歩つきは売らない」規則を別仕様で試す、(d) 2023-03 以前の逆日歩は公開サイトに無い。
 
 ## S2 の再検証 第2弾(short-v2)と模擬取引の台帳(2026-12-05、`reports/short-v2.md`、`reports/paper-daily.md`)
 

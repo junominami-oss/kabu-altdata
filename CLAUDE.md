@@ -28,6 +28,7 @@
 - 株価・為替・商品先物: query1.finance.yahoo.com の chart API(非公式)
 - 電力: www.jepx.jp の `_download.php` (POST dir=spot_summary&file=spot_summary_YYYY.csv, Referer必須, Shift_JIS)
 - 貿易統計: www.customs.go.jp / e-stat、アプリ売上ランキング: itunes.apple.com のRSS(履歴なし、毎日保存が必要)
+- 逆日歩・貸株の申込停止・貸借残高: www.taisyaku.jp(日本証券金融。2023-04-03〜、申込日ごとの全銘柄 CSV。公開リポジトリに表を入れない。docs/data-catalog.md 8節)
 - 鍵が必要で未設定: api.jquants.com、api.edinet-fsa.go.jp。未接続: stooq.com、fred.stlouisfed.org
 
 ## 利用者からの重点指定(2026-12-04)
@@ -62,6 +63,7 @@
 6. `python3 -m src.research.parse_revisions`、`python -m src.collect.drivers.update_all`、J-Quants の差分取得
 7. 模擬取引の台帳(発注なし。関門4 の準備): 6 の J-Quants 差分取得と `python3 -m src.collect.jquants --build` の後、`python3 -m src.short.panel && python3 -m src.short.exdiv && python3 -m src.short.paper`。snapshots/paper/ と reports/paper-daily.md を commit。J-Quants の日足は当日夕方以降に出るので、13時台の実行では前営業日分までの更新になる。
    週の最終営業日の分(判断日)だけは、paper.py の前にスコアも更新する: `python3 -m src.collect.prices --refresh`(約75分)→ `python3 -m src.ml.common && python3 -m src.ml.features` → `python3 -m src.ml.daily_scores --set base && python3 -m src.ml.tr_daily`。土日か月曜13時台(J-Quants がまだ金曜分まで)に行う。火曜以降に遅れると、その週の判断は欠測になる(後から埋めない)。
+8. 逆日歩・売り禁(日本証券金融 www.taisyaku.jp。7 の後): `python3 -m src.short.jsf && python3 -m src.short.paper_jsf`。約15リクエスト・約1分(直近5営業日の全銘柄 CSV を取り直し、当日の一覧4本を保存)。403/429 が出たら止まるので再実行しない。**取得した表は規約上公開できないので data/short/jsf/(git 管理外)に置く。commit するのは集計だけ**(snapshots/paper/jsf_cost.csv・jsf_orders.csv、reports/short-v3-paper.md)。履歴は 2023-04-03 以降ならサイトから取り直せる(`--backfill`、約70分)。
 docs/frontier.md の測定器が増えたら、ここに追記する。
 
 ## 毎月の実行(貿易統計の公表直後。予定日は data/drivers/trade/release_calendar.csv)
