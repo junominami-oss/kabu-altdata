@@ -19,6 +19,9 @@ SNAP = ROOT / "snapshots" / "frontier"
 OUT = ROOT / "reports" / "frontier-daily.md"
 LABEL = {"stock_total": "掲載台数(全体)", "stock_import": "輸入車", "stock_kei": "軽", "stock_compact": "コンパクト",
          "stock_minivan": "ミニバン", "stock_suv": "SUV", "stock_hybrid": "ハイブリッド",
+         "shops_total": "店舗数(グループ会社を含む)",
+         "stock_instock": "在庫あり点数", "stock_markdown": "うち値下げ価格", "stock_incl_sold": "在庫なし含む(上限つきの表示の疑い)",
+         "stock_brandcollect": "BRAND COLLECT", "stock_vintage": "ヴィンテージ古着", "item_seq_max": "商品連番の最大値(参考)",
          "services_total": "出品サービス総数", "providers_total": "出品者(プロ人材)", "requests_total": "単発の仕事(公開依頼)",
          "jobs_continuous": "継続(時給/月給)の仕事", "services_uranai": "占いカテゴリの出品"}
 
@@ -82,6 +85,7 @@ def counts_lines(meter: str, site: str, title: str) -> list[str]:
     d = d[d.site == site]
     d["day"] = pd.to_datetime(d.ts.str[:10])
     ok = d[d.status == "ok"].pivot_table(index="day", columns="metric", values="value", aggfunc="last")
+    ok = ok[[c for c in LABEL if c in ok.columns]].dropna(how="all")
     out = [f"### {title}", ""]
     if ok.empty:
         return out + ["取得できた値なし"]
@@ -106,6 +110,34 @@ def counts_lines(meter: str, site: str, title: str) -> list[str]:
     return out
 
 
+def trefac_stock_lines() -> list[str]:
+    """在庫点数の表に、値下げ済みの割合と「消えた点数 = 入荷 − 在庫の前日差」(売れた点数の代理)を足す。"""
+    out = counts_lines("inventory", "trefac", "トレファク(3093) 在庫点数(検索結果の件数。2026-12-05 開始)")
+    fs = sorted((SNAP / "inventory").glob("2*.csv.gz"))
+    d = pd.concat([pd.read_csv(f) for f in fs], ignore_index=True)
+    d = d[(d.site == "trefac") & (d.status == "ok")]
+    d["day"] = pd.to_datetime(d.ts.str[:10])
+    ok = d.pivot_table(index="day", columns="metric", values="value", aggfunc="last")
+    if "stock_instock" not in ok.columns:
+        return out
+    s = ok["stock_instock"].dropna()
+    if "stock_markdown" in ok.columns and not pd.isna(ok["stock_markdown"].get(s.index[-1])):
+        out += ["", f"- 在庫のうち値下げ価格の割合: {ok['stock_markdown'][s.index[-1]] / s.iloc[-1] * 100:.1f}%"]
+    tf = trefac()
+    rows = []
+    for a, b in zip(s.index[:-1], s.index[1:]):  # 連続した2日だけ。測定時刻が日でずれると誤差になる
+        if (b - a).days == 1 and a in tf.index and not pd.isna(tf.arrive[a]):
+            rows.append((b, tf.arrive[a] - (s[b] - s[a])))
+    if rows:
+        last7 = rows[-7:]
+        out.append(f"- 消えた点数(前日の入荷 − 在庫ありの前日差。売れた点数の代理): 最新 {rows[-1][0].date()} {rows[-1][1]:,.0f}点、"
+                   f"直近{len(last7)}日平均 {sum(r[1] for r in last7) / len(last7):,.0f}点/日")
+    else:
+        out.append("- 消えた点数(前日の入荷 − 在庫ありの前日差): 2日目の測定から出る")
+    out.append("- 読み方: 在庫ありの増減は 入荷 − 販売 − 取り下げ。初日(12/5)だけ測定時刻が17時台(以後は13時台)なので、最初の前日差は約20時間分。")
+    return out
+
+
 def main() -> int:
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
     L = ["# 自前測定 M4・M5 の日次まとめ", "",
@@ -115,7 +147,11 @@ def main() -> int:
         L += trefac_lines(trefac())
     except Exception as e:
         L += ["### トレファク(3093)", "", f"作成失敗: {type(e).__name__}: {e}"]
-    L += [""] + counts_lines("inventory", "nextage", "ネクステージ(3186) 中古車掲載台数")
+    try:
+        L += [""] + trefac_stock_lines()
+    except Exception as e:
+        L += ["", "### トレファク(3093) 在庫点数", "", f"作成失敗: {type(e).__name__}: {e}"]
+    L += [""] + counts_lines("inventory", "nextage", "ネクステージ(3186) 中古車掲載台数・店舗数")
     L += [""] + counts_lines("listings", "coconala", "ココナラ(4176) 掲載件数")
     OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L[4:9]))
