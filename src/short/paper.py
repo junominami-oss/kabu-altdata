@@ -25,6 +25,7 @@ import pandas as pd
 from . import lib
 from .lib import Env, COST_VALS, BORROW
 from .panel import Panel, SH, ROOT, JQ
+from .v2_tick import half_tick_pct
 
 SNAP = Path(os.environ["PAPER_DIR"]) if os.environ.get("PAPER_DIR") else ROOT / "snapshots" / "paper"      # PAPER_DIR は動作試験用
 DEC = SNAP / "decisions"
@@ -115,7 +116,20 @@ def sub_env(env, s0, nxt):
         return np.concatenate([a[s0:], np.asarray(row, dtype=a.dtype).reshape((1,) + a.shape[1:])], axis=0)
     e = SimpleNamespace(N=N, codes=env.codes)
     e.cal = env.cal[s0:].append(pd.DatetimeIndex([nxt])); e.T = len(e.cal); e.Treal = e.T - 1
-    e.R = ext(env.R, np.zeros(N)); e.AC = ext(env.AC, env.AC[-1]); e.RB = np.r_[env.RB[s0:], 0.0]; e.TPX = np.r_[env.TPX[s0:], env.TPX[-1]]
+    R = env.R.copy()
+    # 日次の差分取得だと、取得後に分割があった銘柄の調整後終値が前後でつながらない。台帳の期間は 調整前終値 × AdjFactor からリターンを作り直す
+    cidx = pd.Index(env.codes); nfix = 0
+    for y in sorted(set(env.cal[s0:].year)):
+        b = pd.read_parquet(JQ / f"bars_daily_{y}.parquet", columns=["Date", "Code", "AdjFactor"])
+        b = b[(b["AdjFactor"] != 1) & b["AdjFactor"].notna()]; b["Date"] = pd.to_datetime(b["Date"]); b = b[b["Date"] > env.cal[s0]]
+        for r in b.itertuples():
+            d = int(np.searchsorted(env.cal.values, np.datetime64(r.Date))); j = cidx.get_indexer([r.Code])[0]
+            if j >= 0 and 0 < d < env.T and env.cal[d] == r.Date and env.TRD[d, j] and np.isfinite(env.p["C"][d - 1, j]) and env.p["C"][d - 1, j] > 0:
+                R[d, j] = env.p["C"][d, j] / (env.p["C"][d - 1, j] * r.AdjFactor) - 1; nfix += 1
+    if nfix:
+        print("分割等の調整を台帳の期間で作り直した銘柄×日:", nfix)
+    env_R = R
+    e.R = ext(env_R, np.zeros(N)); e.AC = ext(env.AC, env.AC[-1]); e.RB = np.r_[env.RB[s0:], 0.0]; e.TPX = np.r_[env.TPX[s0:], env.TPX[-1]]
     e.DY = ext(env.DY, np.zeros(N)); e.cost = ext(env.cost, env.cost[-1]); e.band = ext(env.band, env.band[-1])
     ssr_last = env.R[-1] <= -0.10
     e.can_short = ext(env.can_short, ~ssr_last); e.can_cover = ext(env.can_cover, np.ones(N, bool))
@@ -331,7 +345,8 @@ def write_positions(rp, ev):
             rows.append(dict(book=b["name"], code=r.code, name=nm.get(r.code, ""), side="売り" if r.side == "S" else "買い", status=st, weight=round(float(w if st != "手仕舞い予定" else r.w), 6),
                              shares=lots.get(i, psh.get(r.code, np.nan)), entry_date="" if st == "建て予定" else str(e.cal[r.e_d].date()),
                              entry_price="" if st == "建て予定" else float(e.C[r.e_d, r.j]), last_close=float(e.C[e.Treal - 1, r.j]),
-                             band=BAND[int(e.band[e.Treal - 1, r.j])], score_pct=np.nan, exd_days=sc["exd_days"].get(r.code, np.nan),
+                             band=BAND[int(e.band[e.Treal - 1, r.j])], assumed_cost=float(COST_VALS[int(e.band[e.Treal - 1, r.j])]),
+                             half_tick=float(half_tick_pct(e.C[e.Treal - 1, r.j])), score_pct=np.nan, exd_days=sc["exd_days"].get(r.code, np.nan),
                              margin_ratio=(mg["LongVol"].get(r.code, np.nan) / mg["ShrtVol"].get(r.code, np.nan)) if mg["ShrtVol"].get(r.code, 0) else np.nan))
     ps = pd.DataFrame(rows)
     if len(ps):
@@ -390,12 +405,12 @@ def report(rp, ev, led, pn, ps, md, q, msg):
     # 2. 主台帳(資金1,000万円版)
     bn = f"{main}_cap1000{mx}"; x = ps[ps["book"] == bn] if len(ps) else ps
     W(f"\n## 2. 今日の仮の建玉: `{bn}`(資金1,000万円、売り20+買い20、100株単位)\n")
-    W("| 区分 | 状態 | コード | 銘柄 | 株数 | 金額(万円、直近終値) | 建てた日 | 建値 | 直近終値 | 含み損益 | 売買代金区分 | スコア百分位 | 権利落ちまで(営業日) | 信用倍率 |"); W("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    W("| 区分 | 状態 | コード | 銘柄 | 株数 | 金額(万円、直近終値) | 建てた日 | 建値 | 直近終値 | 含み損益 | 売買代金区分 | 仮定のスプレッド(片道) | 半呼値÷株価 | スコア百分位 | 権利落ちまで(営業日) | 信用倍率 |"); W("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for r in (x.sort_values(["side", "score_pct"]).itertuples() if len(x) else []):
         ep = r.entry_price if r.entry_price != "" else np.nan
         ur = ((r.last_close / float(ep) - 1) * (-1 if r.side == "売り" else 1)) if np.isfinite(pd.to_numeric(ep, errors="coerce")) else np.nan
         W(f"| {r.side} | {r.status} | {r.code[:4]} | {r.name} | {'' if not np.isfinite(r.shares) else int(r.shares)} | {'' if not np.isfinite(r.shares) else f'{r.shares * r.last_close / 1e4:.1f}'} | {r.entry_date} | {r.entry_price} | {r.last_close:g} | {pct(ur, 1) if np.isfinite(ur) else ''} | "
-          f"{r.band} | {r.score_pct * 100:.1f} | {'' if not np.isfinite(r.exd_days) else int(r.exd_days)} | {'' if not np.isfinite(r.margin_ratio) else f'{r.margin_ratio:.1f}'} |")
+          f"{r.band} | {r.assumed_cost * 100:.1f}% | {'**' if r.half_tick > r.assumed_cost else ''}{r.half_tick * 100:.2f}%{'**' if r.half_tick > r.assumed_cost else ''} | {r.score_pct * 100:.1f} | {'' if not np.isfinite(r.exd_days) else int(r.exd_days)} | {'' if not np.isfinite(r.margin_ratio) else f'{r.margin_ratio:.1f}'} |")
     if len(x):
         v = x[np.isfinite(x["shares"])]; gs = (v[v["side"] == "売り"]["shares"] * v[v["side"] == "売り"]["last_close"]).sum(); gl = (v[v["side"] == "買い"]["shares"] * v[v["side"] == "買い"]["last_close"]).sum()
         W(f"\n売り建て合計 {gs / 1e4:,.0f}万円、買い合計 {gl / 1e4:,.0f}万円(目標は各1,000万円。100株単位なので1銘柄50万円の目標からずれる)。信用倍率は週次信用残({pd.Timestamp(md).date()} 申込分)の 買い残÷売り残。")
@@ -451,6 +466,10 @@ def report(rp, ev, led, pn, ps, md, q, msg):
         W("\n読み方: 引け約定を想定しているので、終値と VWAP の差は「引けで売買すること自体の有利不利」の目安で、スプレッドや自分の注文のインパクトではない。仮定のスプレッド(片道 0.5/0.3/0.1%)が妥当かは、引けの板(最良気配の幅と数量)か実際の少額発注でしか確かめられない。")
     else:
         W("まだ約定が無い(最初の想定約定日の終値が出たら埋まる)。記録する項目: 終値と当日 VWAP 近似(売買代金÷出来高)の差、日中値幅、終値の日中位置、注文額÷当日売買代金(`snapshots/paper/exec_quality.csv`)。")
+    if len(ps):
+        W("\n呼値から見た下限(半呼値÷株価。通常銘柄の呼値表で計算。気配が1呼値の幅しか無い場合の片道コストで、これより良くはならない)が仮定のスプレッドを超える建玉: "
+          + " / ".join(f"{bn} {int((g['half_tick'] > g['assumed_cost']).sum())}/{len(g)}(半呼値の中央値 {g['half_tick'].median() * 100:.2f}%)" for bn, g in ps[ps["book"].str.startswith(main) & ~ps["book"].str.contains("x10")].groupby("book"))
+          + "。太字の銘柄(低位株)は仮定のコストでは約定できない。バックテスト全体では建玉の2〜3%(1,000万円版は5〜9%)が該当し、年 0.3〜0.5 ポイント(同 1〜2 ポイント)の追加コストに当たる(`python3 -m src.short.v2_tick`)。")
     W("\n**未取得(入手先が未接続)**: 逆日歩(品貸料)の実績、貸株の申込停止(売り禁)、増担保・日々公表などの規制。候補は日本証券金融の貸借取引情報(品貸料率・申込停止の一覧)と JPX の規制銘柄一覧。どちらも接続許可を取っていないので、この台帳の損益には入っていない(売り方に不利な方向の漏れ)。週次信用残(J-Quants)から信用倍率だけ付けている。")
     # 7. バックテストとの比較
     W("\n## 7. バックテストの同じ長さの期間との比較\n")
@@ -464,6 +483,8 @@ def report(rp, ev, led, pn, ps, md, q, msg):
             W(f"| {b['name']} | {max(n, 0)} | {pct(cum) if n > 0 else '—'} | {pct(-x['spread'].sum()) if n > 0 else '—'} | {pct(mu) if n > 0 else '—'} | " + (f"{pct(mu - 1.645 * sd)} 〜 {pct(mu + 1.645 * sd)}" if n > 0 else "—")
               + f" | {r['run']}(年率 {pct(r['ann'], 1)}、週次 平均 {pct(r['w_mean'], 2)}・標準偏差 {pct(r['w_std'], 2)}) | {'—' if not r.get('weeks_for_t2') else f'{r["weeks_for_t2"]:.0f}'} |")
     W("\n- 最初の約定日は建てるだけでスプレッドを払うので、初日はスプレッド分のマイナスから始まる(バックテストの平均には定常状態の回転しか入っていない)。")
+    W("- 何週間で何が言えるか: 右端の列のとおり、バックテストどおりの成績でも、損益が偶然でないと言えるまでに 60〜180週かかる。1決算期(13週)では (ii) で期待 +4% に対し 90%の範囲が ±8% で、符号も確定しない。"
+      "4〜8週で分かるのは、約定できない注文の頻度、回転とスプレッド支払いがバックテストの水準(週 0.25〜0.3%)と合うか、単元株の制約、信用倍率の分布。")
     W("- この比較で分かるのは「未使用期間でも同じ規則が同じような損益になるか」で、約定コストの仮定が正しいかは分からない(どちらも同じ仮定で計算している)。")
     (SNAP / "paper-daily.md" if os.environ.get("PAPER_DIR") else ROOT / "reports" / "paper-daily.md").write_text("\n".join(L) + "\n")
 

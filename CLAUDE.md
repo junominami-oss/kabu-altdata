@@ -60,6 +60,8 @@
 4. `python3 -m src.collect.tdnet_docs --kind revision --days 45 && python3 -m src.collect.tdnet_docs --kind tanshin --days 45`(約40日で消える)
 5. `python -m src.frontier.textmeter`(決算短信の本文メーター。4の後)
 6. `python3 -m src.research.parse_revisions`、`python -m src.collect.drivers.update_all`、J-Quants の差分取得
+7. 模擬取引の台帳(発注なし。関門4 の準備): 6 の J-Quants 差分取得と `python3 -m src.collect.jquants --build` の後、`python3 -m src.short.panel && python3 -m src.short.exdiv && python3 -m src.short.paper`。snapshots/paper/ と reports/paper-daily.md を commit。J-Quants の日足は当日夕方以降に出るので、13時台の実行では前営業日分までの更新になる。
+   週の最終営業日の分(判断日)だけは、paper.py の前にスコアも更新する: `python3 -m src.collect.prices --refresh`(約75分)→ `python3 -m src.ml.common && python3 -m src.ml.features` → `python3 -m src.ml.daily_scores --set base && python3 -m src.ml.tr_daily`。土日か月曜13時台(J-Quants がまだ金曜分まで)に行う。火曜以降に遅れると、その週の判断は欠測になる(後から埋めない)。
 docs/frontier.md の測定器が増えたら、ここに追記する。
 
 ## 毎月の実行(貿易統計の公表直後。予定日は data/drivers/trade/release_calendar.csv)
